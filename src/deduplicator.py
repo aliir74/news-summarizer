@@ -41,6 +41,9 @@ class Deduplicator:
         self.config = config
         self._dedup_config = config.deduplication
         self._db = FingerprintDatabase(Path(config.dedup_db_path))
+        # URLs whose fingerprints the last process_messages() call stored, so a
+        # run whose summary never posts can forget them (see rollback_last_batch).
+        self._last_batch_urls: list[str] = []
         self._client = OpenAI(
             api_key=config.openrouter_api_key,
             base_url="https://openrouter.ai/api/v1",
@@ -222,6 +225,17 @@ class Deduplicator:
         """Store a fingerprint in the database."""
         return self._db.store_fingerprint(fingerprint)
 
+    def rollback_last_batch(self) -> int:
+        """Forget the fingerprints stored by the last process_messages() call.
+
+        Called when the run's summary was not posted. Without it, the retried
+        window would match its own fingerprints and be dropped as duplicates.
+        Returns the number of fingerprints removed.
+        """
+        deleted = self._db.delete_urls(self._last_batch_urls)
+        self._last_batch_urls = []
+        return deleted
+
     def cleanup(self) -> int:
         """Remove old fingerprints from the database."""
         return self._db.cleanup_old(days=self._dedup_config.ttl_days)
@@ -241,6 +255,7 @@ class Deduplicator:
             return messages
 
         logger.info(f"Processing {len(messages)} messages for deduplication")
+        self._last_batch_urls = []
         unique_messages = []
         duplicates_found = 0
         extraction_failures = 0
@@ -267,7 +282,8 @@ class Deduplicator:
                 continue
 
             # Store fingerprint and keep message
-            self.store(fingerprint)
+            if self.store(fingerprint):
+                self._last_batch_urls.append(fingerprint.url)
             unique_messages.append(msg)
             logger.debug(f"Message {i} is unique, stored fingerprint")
 

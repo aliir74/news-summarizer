@@ -162,6 +162,24 @@ class FingerprintDatabase:
         )
         return cursor.fetchone() is not None
 
+    def delete_urls(self, urls: list[str]) -> int:
+        """Delete the fingerprints stored under the given URLs.
+
+        Returns the number of rows deleted.
+        """
+        if not self._conn:
+            raise RuntimeError("Database not initialized. Call init_db() first.")
+
+        if not urls:
+            return 0
+
+        cursor = self._conn.executemany(
+            "DELETE FROM fingerprints WHERE url = ?",
+            [(url,) for url in urls],
+        )
+        self._conn.commit()
+        return cursor.rowcount
+
     def cleanup_old(self, days: int = 7) -> int:
         """Remove fingerprints older than specified days.
 

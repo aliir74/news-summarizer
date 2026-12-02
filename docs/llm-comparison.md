@@ -2,27 +2,35 @@
 
 This document compares cost-effective LLM models available on OpenRouter for Persian language summarization tasks.
 
-**Last Updated:** February 2026
+**Last Updated:** December 2026 (prices and context sizes from the OpenRouter `/api/v1/models` list on 2026-12-02)
 
 ## Model Comparison Table
 
 | Model | OpenRouter Model ID | Input $/1M | Output $/1M | Persian Quality | Speed | Context |
 |-------|---------------------|------------|-------------|-----------------|-------|---------|
-| **Gemini 2.5 Flash Lite** ⭐ | `google/gemini-2.5-flash-lite` | $0.10 | $0.40 | **Excellent** | Fast | 1M |
-| Gemma 3 27B | `google/gemma-3-27b-it` | $0.04 | $0.15 | **Very Good** | Fast | 131K |
-| Gemma 3 12B | `google/gemma-3-12b-it` | $0.04 | $0.13 | Good | Fast | 131K |
-| Gemma 2 9B | `google/gemma-2-9b-it` | $0.03 | $0.09 | Good | Fast | 8K |
-| Qwen 2.5 72B | `qwen/qwen-2.5-72b-instruct` | $0.04 | $0.10 | Good | Medium | 33K |
-| Qwen3 32B | `qwen/qwen3-32b` | $0.06 | $0.24 | Good | Fast | 41K |
-| Gemini 2.0 Flash Lite | `google/gemini-2.0-flash-lite-001` | $0.07 | $0.30 | Good | Fast | 1M |
-| Gemini 2.0 Flash | `google/gemini-2.0-flash-001` | $0.10 | $0.40 | Good | Fast | 1M |
+| **Gemini 3.5 Flash Lite** ⭐ | `google/gemini-3.5-flash-lite` | $0.30 | $2.50 | Not benchmarked | Fast | 1M |
+| Gemini 3.1 Flash Lite | `google/gemini-3.1-flash-lite` | $0.25 | $1.50 | Not benchmarked | Fast | 1M |
+| Gemini 2.5 Flash Lite | `google/gemini-2.5-flash-lite` | $0.10 | $0.40 | **Excellent** | Fast | 1M |
+| Gemma 4 26B A4B † | `google/gemma-4-26b-a4b-it` | $0.076 | $0.255 | Not benchmarked | Fast | 262K |
+| Gemma 4 31B | `google/gemma-4-31b-it` | $0.20 | $0.40 | Not benchmarked | Fast | 262K |
+| Gemma 3 27B | `google/gemma-3-27b-it` | $0.08 | $0.45 | **Very Good** | Fast | 131K |
+| Gemma 3 12B | `google/gemma-3-12b-it` | $0.05 | $0.15 | Good | Fast | 131K |
+| Qwen 2.5 72B | `qwen/qwen-2.5-72b-instruct` | $0.36 | $0.40 | Good | Medium | 33K |
+| Qwen3 32B | `qwen/qwen3-32b` | $0.08 | $0.28 | Good | Fast | 131K |
 | GPT-4o Mini | `openai/gpt-4o-mini` | $0.15 | $0.60 | Good | Fast | 128K |
-| Mistral Saba | `mistralai/mistral-saba-24b` | $0.20 | $0.60 | Fair | Fast | 32K |
 | DeepSeek V3.2 | `deepseek/deepseek-v3.2` | $0.26 | $0.38 | Fair | Medium | 164K |
-| DeepSeek V3 | `deepseek/deepseek-chat` | $0.32 | $0.89 | Fair | Medium | 164K |
-| Claude 3.5 Haiku | `anthropic/claude-3.5-haiku` | $0.80 | $4.00 | **Excellent** | Fast | 200K |
+| DeepSeek V3 | `deepseek/deepseek-chat` | $0.26 | $1.03 | Fair | Medium | 164K |
+| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5` | $0.10 | $0.50 | Not benchmarked | Fast | 1M |
 
-⭐ = Current default model
+⭐ = Current `LLM_MODEL` default · † = Current `ENGLISH_LLM_MODEL` default (two-stage mode only)
+
+"Not benchmarked" means no Persian benchmark below covers the model yet; it is not a quality judgement.
+
+### Retired from OpenRouter
+
+These ids are no longer in the OpenRouter model list and were removed from the table: `google/gemini-2.5-flash` (retired 2026-12-01, the production outage that prompted this refresh), `google/gemma-2-9b-it` (the old `ENGLISH_LLM_MODEL` default), `google/gemma-3-27b-it:free`, `google/gemini-2.0-flash-lite-001`, `google/gemini-2.0-flash-001`, `mistralai/mistral-saba-24b`, `anthropic/claude-3.5-haiku`.
+
+Older Gemini ids get retired without much notice. Check the model list before pinning one, and prefer the newest Flash Lite generation for `LLM_MODEL`.
 
 ## Persian Language Performance
 
@@ -39,7 +47,7 @@ This document compares cost-effective LLM models available on OpenRouter for Per
 - Qwen 3: 70.4% avg, **48.75% safety** (weakest)
 
 **Open-Source Persian Benchmarks (Oct 2025):**
-- Gemma 2 9B: **0.61** few-shot, **0.42** zero-shot (best open-source)
+- Gemma 2 9B (now retired from OpenRouter): **0.61** few-shot, **0.42** zero-shot (best open-source at the time)
 
 **MELAC — Persian Cultural Alignment (Aug 2025):**
 - OpenAI models lead on Persian linguistic/cultural tasks
@@ -47,13 +55,13 @@ This document compares cost-effective LLM models available on OpenRouter for Per
 
 ### Top Performers
 
-1. **Gemini 2.5 Flash Lite** - Best proven Persian benchmark scores among affordable models. Scored highest on Persian medical board exams. 1M token context window.
+1. **Gemini 2.5 Flash Lite** - Best proven Persian benchmark scores among affordable models (its sibling Gemini 2.5 Flash scored highest on Persian medical board exams). 1M token context window. Still live, but the same generation as the retired Gemini 2.5 Flash.
 
-2. **Gemma 3 27B** - Successor to Gemma 2, trained with double the multilingual data and a new 262K-entry tokenizer shared with Gemini. Supports 140+ languages including Persian. Massive upgrade over Gemma 2 9B at minimal cost increase.
+2. **Gemini 3.5 Flash Lite** - Current default. Newer generation of the same family, in production since 2026-12-01; no published Persian benchmark yet. About 3x the input price and 6x the output price of 2.5 Flash Lite.
 
-3. **Gemma 2 9B** - Still recognized as the best open-source model for Persian in zero/few-shot benchmarks, but now surpassed by newer models.
+3. **Gemma 3 27B** - Trained with double the multilingual data of Gemma 2 and a 262K-entry tokenizer shared with Gemini. Supports 140+ languages including Persian.
 
-4. **Claude 3.5 Haiku** - Highest trustworthiness and cultural accuracy for Persian (EPT benchmark). Premium pricing.
+4. **Gemma 4 26B A4B** - Successor to Gemma 3, mixture-of-experts with 4B active parameters, so it is the cheapest live Gemma. Default for the English stage of two-stage mode.
 
 ### Caution
 
@@ -64,45 +72,46 @@ This document compares cost-effective LLM models available on OpenRouter for Per
 
 ## Recommendations by Use Case
 
-### Best Quality for Persian
-- **Gemini 2.5 Flash Lite** (`google/gemini-2.5-flash-lite`) - $0.10/$0.40 per 1M tokens
-- Best benchmark scores on Persian medical exams
+### Default (production)
+- **Gemini 3.5 Flash Lite** (`google/gemini-3.5-flash-lite`) - $0.30/$2.50 per 1M tokens
+- Newest Flash Lite generation, so the furthest from retirement
 - 1M token context window for long content
 
-### Best Value Upgrade
-- **Gemma 3 27B** (`google/gemma-3-27b-it`) - $0.04/$0.15 per 1M tokens
-- Direct successor to Gemma 2, 3x larger, improved Persian tokenizer
-- Free tier available (`google/gemma-3-27b-it:free`)
+### Cheapest proven Persian quality
+- **Gemini 2.5 Flash Lite** (`google/gemini-2.5-flash-lite`) - $0.10/$0.40 per 1M tokens
+- Best benchmark evidence for Persian, but older generation: expect retirement
 
-### Budget Option
-- **Qwen 2.5 72B** (`qwen/qwen-2.5-72b-instruct`) - $0.04/$0.10 per 1M tokens
-- 72B parameters at near-free pricing (massive Feb 2026 price drop)
-- Context limited to 33K on OpenRouter
+### Budget open model
+- **Gemma 4 26B A4B** (`google/gemma-4-26b-a4b-it`) - $0.076/$0.255 per 1M tokens
+- Also the English-stage default in two-stage mode
+- **Gemma 3 27B** (`google/gemma-3-27b-it`) - $0.08/$0.45 per 1M tokens, if you want a model with Persian benchmark data
 
 ### Premium Quality
-- **Claude 3.5 Haiku** (`anthropic/claude-3.5-haiku`) - $0.80/$4.00 per 1M tokens
-- Highest trustworthiness and cultural accuracy for Persian
-- Best when quality matters more than cost
+- **Claude Haiku 5.5** (`anthropic/claude-haiku-5.5`) - $0.10/$0.50 per 1M tokens
+- Replaces the retired Claude 3.5 Haiku. Claude models led the EPT trustworthiness benchmark, but this one has no Persian benchmark yet
 
 ## Cost Estimation
 
-For a news summarizer checking 10 channels every 30 minutes:
+For a news summarizer checking 10 channels every 30 minutes (summary calls only; dedup feature extraction uses `LLM_MODEL` too and adds one small call per message):
 
-| Scenario | Daily Messages | Daily Tokens (est.) | Monthly Cost (Gemini 2.5 Flash Lite) | Monthly Cost (Gemma 2 9B) |
-|----------|----------------|---------------------|--------------------------------------|---------------------------|
-| Low volume | ~100 | ~50K input, ~10K output | ~$0.27 | ~$0.05 |
-| Medium volume | ~500 | ~250K input, ~50K output | ~$1.35 | ~$0.25 |
-| High volume | ~2000 | ~1M input, ~200K output | ~$5.40 | ~$1.00 |
+| Scenario | Daily Messages | Daily Tokens (est.) | Monthly: Gemini 3.5 Flash Lite | Monthly: Gemini 2.5 Flash Lite | Monthly: Gemma 4 26B A4B |
+|----------|----------------|---------------------|--------------------------------|--------------------------------|--------------------------|
+| Low volume | ~100 | ~50K input, ~10K output | ~$1.20 | ~$0.27 | ~$0.19 |
+| Medium volume | ~500 | ~250K input, ~50K output | ~$6.00 | ~$1.35 | ~$0.95 |
+| High volume | ~2000 | ~1M input, ~200K output | ~$24.00 | ~$5.40 | ~$3.81 |
 
 ## Changing the Model
 
 To use a different model, update your `.env` file:
 
 ```env
-LLM_MODEL=google/gemini-2.5-flash-lite  # Default - best Persian quality
-LLM_MODEL=google/gemma-3-27b-it         # Best value upgrade
-LLM_MODEL=google/gemma-2-9b-it          # Legacy - cheapest
-LLM_MODEL=anthropic/claude-3.5-haiku    # Premium quality
+LLM_MODEL=google/gemini-3.5-flash-lite  # Default - newest Flash Lite
+LLM_MODEL=google/gemini-2.5-flash-lite  # Cheaper, proven Persian quality, older generation
+LLM_MODEL=google/gemma-3-27b-it         # Budget open model
+LLM_MODEL=anthropic/claude-haiku-5.5    # Premium quality
+
+# Two-stage mode only (TWO_STAGE_SUMMARIZATION=true)
+ENGLISH_LLM_MODEL=google/gemma-4-26b-a4b-it  # Default
 ```
 
 ## Research Sources

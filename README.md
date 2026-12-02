@@ -89,7 +89,7 @@ TELEGRAM_BOT_TOKEN=your_bot_token
 OUTPUT_CHANNEL_ID=@your_channel
 OPENROUTER_API_KEY=your_openrouter_key
 SUMMARY_INTERVAL_MINUTES=30
-LLM_MODEL=google/gemini-2.5-flash-lite
+LLM_MODEL=google/gemini-3.5-flash-lite
 ```
 
 See [docs/llm-comparison.md](docs/llm-comparison.md) for model options and pricing.

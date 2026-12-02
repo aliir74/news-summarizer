@@ -207,7 +207,14 @@ class NewsSummarizer:
         logger.info("News summarizer stopped.")
 
     async def _summarize_job(self) -> None:
-        """Job that fetches news and posts summaries."""
+        """Job that fetches news and posts summaries.
+
+        The checkpoint (last check and seen RSS URLs) advances only when the
+        window is done: its summary posted, or nothing was left to summarize.
+        On a failed summary or post the next run retries the same window, so an
+        LLM or output outage delays news instead of silently dropping it.
+        """
+        dedup_batch_stored = False
         try:
             # Determine the time window
             since = self._last_check or datetime.now() - timedelta(
@@ -246,6 +253,7 @@ class NewsSummarizer:
             # Apply deduplication if enabled
             if self.config.deduplication.enabled and messages:
                 messages = self.deduplicator.process_messages(messages)
+                dedup_batch_stored = True
                 logger.info(f"After deduplication: {len(messages)} unique messages")
 
                 # Cleanup old fingerprints periodically
@@ -253,18 +261,23 @@ class NewsSummarizer:
                 if deleted > 0:
                     logger.info(f"Cleaned up {deleted} old fingerprints")
 
+            # True when this window needs no retry: summary posted, or nothing to post.
+            window_done = True
             if messages:
                 # Generate summary
                 summary = self.summarizer.summarize_news(messages)
 
                 if summary:
                     # Post summary (to Telegram or file based on mode)
-                    success = await self.output_writer.post_summary(summary)
-                    if success:
+                    window_done = await self.output_writer.post_summary(summary)
+                    if window_done:
+                        # Posted: the fingerprints must stay, even if a later step raises.
+                        dedup_batch_stored = False
                         logger.info("Summary posted successfully")
                     else:
                         logger.error("Failed to post summary")
                 else:
+                    window_done = False
                     logger.warning("Failed to generate summary")
             else:
                 logger.info("No new messages to summarize")
@@ -275,6 +288,14 @@ class NewsSummarizer:
             # reschedule the cadence silently (see CadenceDecision.is_surge_onset).
             if cadence_decision is not None and cadence_decision.is_surge_onset:
                 await self._post_cadence_notice(cadence_decision)
+
+            if not window_done:
+                self._rollback_dedup_batch(dedup_batch_stored)
+                logger.warning(
+                    f"Summary not posted; keeping last check at {since} "
+                    f"so the next run retries this window"
+                )
+                return
 
             # Add new RSS article URLs to seen set (for deduplication)
             for msg in filtered_rss:
@@ -288,6 +309,21 @@ class NewsSummarizer:
 
         except Exception as e:
             logger.error(f"Error in summarization job: {e}", exc_info=True)
+            self._rollback_dedup_batch(dedup_batch_stored)
+
+    def _rollback_dedup_batch(self, batch_stored: bool) -> None:
+        """Forget this run's dedup fingerprints so the retried window is not dropped.
+
+        Without this, the next run would see its own messages as duplicates of
+        the fingerprints stored here and summarize nothing for the failed window.
+        """
+        if not batch_stored:
+            return
+        try:
+            removed = self.deduplicator.rollback_last_batch()
+            logger.info(f"Rolled back {removed} dedup fingerprints from the failed run")
+        except Exception as e:
+            logger.error(f"Failed to roll back dedup fingerprints: {e}", exc_info=True)
 
     def _apply_adaptive_cadence(
         self, filtered_messages: list[Message], since: datetime
