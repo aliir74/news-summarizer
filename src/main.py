@@ -220,6 +220,10 @@ class NewsSummarizer:
             since = self._last_check or datetime.now() - timedelta(
                 minutes=self.config.effective_summary_interval_minutes
             )
+            # Pin the first window, so a failed first run retries from the same
+            # start instead of recomputing "now - interval" and skipping it.
+            if self._last_check is None:
+                self._last_check = since
 
             logger.info(f"Fetching messages since {since}")
 

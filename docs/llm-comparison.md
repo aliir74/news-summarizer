@@ -8,11 +8,11 @@ This document compares cost-effective LLM models available on OpenRouter for Per
 
 | Model | OpenRouter Model ID | Input $/1M | Output $/1M | Persian Quality | Speed | Context |
 |-------|---------------------|------------|-------------|-----------------|-------|---------|
-| **Gemini 3.5 Flash Lite** ⭐ | `google/gemini-3.5-flash-lite` | $0.30 | $2.50 | Not benchmarked | Fast | 1M |
-| Gemini 3.1 Flash Lite | `google/gemini-3.1-flash-lite` | $0.25 | $1.50 | Not benchmarked | Fast | 1M |
+| **Gemini 3.5 Flash Lite** ⭐ | `google/gemini-3.5-flash-lite` | $0.30 | $2.50 | Not benchmarked | Not measured | 1M |
+| Gemini 3.1 Flash Lite | `google/gemini-3.1-flash-lite` | $0.25 | $1.50 | Not benchmarked | Not measured | 1M |
 | Gemini 2.5 Flash Lite | `google/gemini-2.5-flash-lite` | $0.10 | $0.40 | **Excellent** | Fast | 1M |
-| Gemma 4 26B A4B † | `google/gemma-4-26b-a4b-it` | $0.076 | $0.255 | Not benchmarked | Fast | 262K |
-| Gemma 4 31B | `google/gemma-4-31b-it` | $0.20 | $0.40 | Not benchmarked | Fast | 262K |
+| Gemma 4 26B A4B † | `google/gemma-4-26b-a4b-it` | $0.076 | $0.255 | Not benchmarked | Not measured | 262K |
+| Gemma 4 31B | `google/gemma-4-31b-it` | $0.20 | $0.40 | Not benchmarked | Not measured | 262K |
 | Gemma 3 27B | `google/gemma-3-27b-it` | $0.08 | $0.45 | **Very Good** | Fast | 131K |
 | Gemma 3 12B | `google/gemma-3-12b-it` | $0.05 | $0.15 | Good | Fast | 131K |
 | Qwen 2.5 72B | `qwen/qwen-2.5-72b-instruct` | $0.36 | $0.40 | Good | Medium | 33K |
@@ -61,13 +61,12 @@ Older Gemini ids get retired without much notice. Check the model list before pi
 
 3. **Gemma 3 27B** - Trained with double the multilingual data of Gemma 2 and a 262K-entry tokenizer shared with Gemini. Supports 140+ languages including Persian.
 
-4. **Gemma 4 26B A4B** - Successor to Gemma 3, mixture-of-experts with 4B active parameters, so it is the cheapest live Gemma. Default for the English stage of two-stage mode.
+4. **Gemma 4 26B A4B** - Successor to Gemma 3, a mixture-of-experts model (25.2B total, 3.8B active per token). Cheaper than Gemma 3 27B; Gemma 3 4B and 12B are cheaper still but older and smaller. Default for the English stage of two-stage mode.
 
 ### Caution
 
 - **Qwen3** - Despite explicit Persian language support and good tokenizer, scored poorly on Persian trustworthiness (EPT: 48.75% safety). Use with caution.
 - **DeepSeek V3/V3.2** - Known RTL/Persian rendering bugs. Chain-of-thought defaults to Chinese/English even when prompted in Persian.
-- **Mistral Saba** - Designed for Middle East but focuses on Arabic, not Persian specifically.
 - **Llama 4** - Persian not confirmed in supported language list.
 
 ## Recommendations by Use Case
@@ -86,7 +85,7 @@ Older Gemini ids get retired without much notice. Check the model list before pi
 - Also the English-stage default in two-stage mode
 - **Gemma 3 27B** (`google/gemma-3-27b-it`) - $0.08/$0.45 per 1M tokens, if you want a model with Persian benchmark data
 
-### Premium Quality
+### Anthropic alternative
 - **Claude Haiku 5.5** (`anthropic/claude-haiku-5.5`) - $0.10/$0.50 per 1M tokens
 - Replaces the retired Claude 3.5 Haiku. Claude models led the EPT trustworthiness benchmark, but this one has no Persian benchmark yet
 
@@ -108,7 +107,7 @@ To use a different model, update your `.env` file:
 LLM_MODEL=google/gemini-3.5-flash-lite  # Default - newest Flash Lite
 LLM_MODEL=google/gemini-2.5-flash-lite  # Cheaper, proven Persian quality, older generation
 LLM_MODEL=google/gemma-3-27b-it         # Budget open model
-LLM_MODEL=anthropic/claude-haiku-5.5    # Premium quality
+LLM_MODEL=anthropic/claude-haiku-5.5    # Anthropic alternative, unbenchmarked for Persian
 
 # Two-stage mode only (TWO_STAGE_SUMMARIZATION=true)
 ENGLISH_LLM_MODEL=google/gemma-4-26b-a4b-it  # Default

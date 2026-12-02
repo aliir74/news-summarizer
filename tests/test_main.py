@@ -1420,6 +1420,43 @@ class TestSummarizeJobCheckpoint:
         assert news_summarizer._last_check is not None
         assert news_summarizer._last_check > previous
 
+    async def test_failed_first_run_pins_window_start(
+        self,
+        news_summarizer: NewsSummarizer,
+        sample_messages: list[Message],
+    ) -> None:
+        """With no prior checkpoint, a failed run keeps its window start for the retry.
+
+        Otherwise the next run recomputes "now - interval" and skips the failed window.
+        """
+        assert news_summarizer._last_check is None
+        before = datetime.now()
+
+        await self._run_job(news_summarizer, sample_messages, [], None)
+        pinned = news_summarizer._last_check
+
+        assert pinned is not None
+        assert pinned < before
+        with (
+            patch.object(
+                news_summarizer.telegram_reader,
+                "get_all_channel_updates",
+                new_callable=AsyncMock,
+                return_value=[],
+            ) as mock_fetch,
+            patch.object(
+                news_summarizer.rss_reader,
+                "get_all_feed_updates",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
+            patch.object(news_summarizer, "_save_last_check"),
+            patch.object(news_summarizer, "_save_seen_urls"),
+        ):
+            await news_summarizer._summarize_job()
+
+        mock_fetch.assert_called_once_with(pinned)
+
     async def test_failed_window_is_resummarized_with_dedup_enabled(
         self,
         sample_config: Config,
@@ -1501,7 +1538,7 @@ class TestSummarizeJobCheckpoint:
             await self._run_job(news_summarizer, sample_messages, [], RuntimeError("boom"))
 
         mock_rollback.assert_called_once()
-        assert news_summarizer._last_check is None
+        assert news_summarizer._seen_urls == set()
 
     async def test_rollback_failure_is_logged_not_raised(
         self, news_summarizer: NewsSummarizer, sample_messages: list[Message]
@@ -1522,4 +1559,4 @@ class TestSummarizeJobCheckpoint:
             await self._run_job(news_summarizer, sample_messages, [], None)
 
         mock_rollback.assert_called_once()
-        assert news_summarizer._last_check is None
+        assert news_summarizer._seen_urls == set()
