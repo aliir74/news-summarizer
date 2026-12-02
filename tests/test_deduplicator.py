@@ -502,6 +502,47 @@ class TestDeduplicator:
         dedup.stop()
 
     @patch("src.deduplicator.OpenAI")
+    def test_rollback_last_batch_forgets_only_the_last_batch(
+        self, mock_openai: MagicMock, mock_config: Config
+    ) -> None:
+        """Rollback deletes the last batch's fingerprints and keeps older ones."""
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_openai.return_value.chat.completions.create.return_value = mock_response
+
+        dedup = Deduplicator(mock_config)
+        dedup.start()
+
+        def message(msg_id: int, entity: str) -> Message:
+            mock_response.choices[0].message.content = (
+                f'{{"topic": "{entity}", "entities": ["{entity}"], '
+                f'"event_type": "report", "keywords": ["{entity}"]}}'
+            )
+            return Message(
+                id=msg_id,
+                channel_username="ch",
+                channel_title="Channel",
+                text=f"Article about {entity}",
+                timestamp=datetime.now(),
+                url=f"https://example.com/{msg_id}",
+            )
+
+        older = message(1, "Tehran")
+        assert dedup.process_messages([older]) == [older]
+
+        newer = message(2, "Isfahan")
+        assert dedup.process_messages([newer]) == [newer]
+
+        assert dedup.rollback_last_batch() == 1
+        assert dedup.rollback_last_batch() == 0
+        assert dedup._db.url_exists("https://example.com/1")
+        assert not dedup._db.url_exists("https://example.com/2")
+        # The forgotten message is unique again, so a retried window keeps it.
+        assert dedup.process_messages([newer]) == [newer]
+
+        dedup.stop()
+
+    @patch("src.deduplicator.OpenAI")
     def test_process_messages_keeps_failed_extractions(
         self, mock_openai: MagicMock, mock_config: Config
     ) -> None:

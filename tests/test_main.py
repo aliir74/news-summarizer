@@ -17,6 +17,7 @@ from src.config import (
     ConfigError,
     DeduplicationConfig,
 )
+from src.database import ArticleFingerprint
 from src.file_writer import FileWriter
 from src.main import MAX_SEEN_URLS, SEEN_URLS_FILE, NewsSummarizer, main
 from src.models import Message
@@ -1293,3 +1294,307 @@ class TestMainEntrypoint:
             runpy.run_module("src.main", run_name="__main__")
 
         mock_run.assert_called_once()
+
+
+class TestSummarizeJobCheckpoint:
+    """The checkpoint (last check + seen URLs) advances only once a window is done.
+
+    A failed summary or post must leave the window to be retried next run. Before
+    this fix the job advanced last_check unconditionally, so an LLM outage (the
+    2026-12-01 retired-model 404s) dropped every message in the failed window.
+    """
+
+    @staticmethod
+    def _fingerprint(message: Message) -> ArticleFingerprint:
+        """Build a fingerprint unique to one message, so none dedups another."""
+        return ArticleFingerprint(
+            url=message.url,
+            title=message.text[:200],
+            topic=f"topic-{message.id}",
+            entities=[f"entity-{message.id}"],
+            event_type="other",
+            keywords=[f"keyword-{message.id}"],
+            source=message.channel_title,
+        )
+
+    async def _run_job(
+        self,
+        summarizer: NewsSummarizer,
+        telegram_messages: list[Message],
+        rss_messages: list[Message],
+        summary: object,
+        posted: bool = True,
+    ) -> tuple[MagicMock, AsyncMock]:
+        """Run _summarize_job with patched IO; return the summarize and post mocks."""
+        with (
+            patch.object(
+                summarizer.telegram_reader,
+                "get_all_channel_updates",
+                new_callable=AsyncMock,
+                return_value=telegram_messages,
+            ),
+            patch.object(
+                summarizer.rss_reader,
+                "get_all_feed_updates",
+                new_callable=AsyncMock,
+                return_value=rss_messages,
+            ),
+            patch.object(
+                summarizer.summarizer,
+                "summarize_news",
+                **(
+                    {"side_effect": summary}
+                    if isinstance(summary, Exception)
+                    else {"return_value": summary}
+                ),
+            ) as mock_summarize,
+            patch.object(
+                summarizer.output_writer,
+                "post_summary",
+                new_callable=AsyncMock,
+                return_value=posted,
+            ) as mock_post,
+            patch.object(summarizer, "_save_last_check"),
+            patch.object(summarizer, "_save_seen_urls"),
+        ):
+            await summarizer._summarize_job()
+        return mock_summarize, mock_post
+
+    async def test_summary_generation_failure_keeps_checkpoint(
+        self,
+        news_summarizer: NewsSummarizer,
+        sample_messages: list[Message],
+        sample_rss_messages: list[Message],
+    ) -> None:
+        """A failed summary leaves last check and seen URLs untouched."""
+        previous = datetime(2026, 12, 1, 9, 0)
+        news_summarizer._last_check = previous
+
+        await self._run_job(news_summarizer, sample_messages, sample_rss_messages, None)
+
+        assert news_summarizer._last_check == previous
+        assert news_summarizer._seen_urls == set()
+
+    async def test_post_failure_keeps_checkpoint(
+        self,
+        news_summarizer: NewsSummarizer,
+        sample_messages: list[Message],
+        sample_rss_messages: list[Message],
+        sample_summary: MagicMock,
+    ) -> None:
+        """A summary that every output failed to post leaves the checkpoint untouched."""
+        previous = datetime(2026, 12, 1, 9, 0)
+        news_summarizer._last_check = previous
+
+        await self._run_job(
+            news_summarizer, sample_messages, sample_rss_messages, sample_summary, posted=False
+        )
+
+        assert news_summarizer._last_check == previous
+        assert news_summarizer._seen_urls == set()
+
+    async def test_posted_summary_advances_checkpoint(
+        self,
+        news_summarizer: NewsSummarizer,
+        sample_messages: list[Message],
+        sample_rss_messages: list[Message],
+        sample_summary: MagicMock,
+    ) -> None:
+        """A posted summary advances last check and records the Iran-related RSS URLs."""
+        previous = datetime(2026, 12, 1, 9, 0)
+        news_summarizer._last_check = previous
+
+        await self._run_job(news_summarizer, sample_messages, sample_rss_messages, sample_summary)
+
+        assert news_summarizer._last_check is not None
+        assert news_summarizer._last_check > previous
+        assert news_summarizer._seen_urls == {"https://example.com/article1"}
+
+    async def test_no_messages_advances_checkpoint(self, news_summarizer: NewsSummarizer) -> None:
+        """An empty window is done: nothing to retry, so the checkpoint moves on."""
+        previous = datetime(2026, 12, 1, 9, 0)
+        news_summarizer._last_check = previous
+
+        await self._run_job(news_summarizer, [], [], None)
+
+        assert news_summarizer._last_check is not None
+        assert news_summarizer._last_check > previous
+
+    async def test_failed_first_run_pins_window_start(
+        self,
+        news_summarizer: NewsSummarizer,
+        sample_messages: list[Message],
+    ) -> None:
+        """With no prior checkpoint, a failed run keeps its window start for the retry.
+
+        Otherwise the next run recomputes "now - interval" and skips the failed window.
+        """
+        assert news_summarizer._last_check is None
+        before = datetime.now()
+
+        await self._run_job(news_summarizer, sample_messages, [], None)
+        pinned = news_summarizer._last_check
+
+        assert pinned is not None
+        assert pinned < before
+        with (
+            patch.object(
+                news_summarizer.telegram_reader,
+                "get_all_channel_updates",
+                new_callable=AsyncMock,
+                return_value=[],
+            ) as mock_fetch,
+            patch.object(
+                news_summarizer.rss_reader,
+                "get_all_feed_updates",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
+            patch.object(news_summarizer, "_save_last_check"),
+            patch.object(news_summarizer, "_save_seen_urls"),
+        ):
+            await news_summarizer._summarize_job()
+
+        mock_fetch.assert_called_once_with(pinned)
+
+    async def test_failed_window_is_resummarized_with_dedup_enabled(
+        self,
+        sample_config: Config,
+        sample_messages: list[Message],
+        sample_summary: MagicMock,
+        tmp_path: Path,
+    ) -> None:
+        """After a failed post, the next run summarizes the same messages again.
+
+        Uses a real fingerprint database: without the rollback, the retried
+        messages match their own stored fingerprints and are dropped as duplicates.
+        """
+        config = replace(
+            sample_config,
+            deduplication=DeduplicationConfig(enabled=True),
+            dedup_db_path=str(tmp_path / "dedup.db"),
+        )
+        summarizer = NewsSummarizer(config)
+        summarizer.deduplicator.start()
+
+        with patch.object(
+            summarizer.deduplicator, "extract_features", side_effect=self._fingerprint
+        ):
+            _, first_post = await self._run_job(
+                summarizer, sample_messages, [], sample_summary, posted=False
+            )
+            second_summarize, _ = await self._run_job(
+                summarizer, sample_messages, [], sample_summary
+            )
+
+        summarizer.deduplicator.stop()
+
+        first_post.assert_called_once()
+        retried = second_summarize.call_args[0][0]
+        assert sorted(m.id for m in retried) == [1, 2, 3]
+
+    async def test_dedup_raising_midway_rolls_back_stored_fingerprints(
+        self,
+        sample_config: Config,
+        sample_messages: list[Message],
+        sample_summary: MagicMock,
+        tmp_path: Path,
+    ) -> None:
+        """If dedup raises after storing some fingerprints, those are rolled back too.
+
+        Otherwise the already-stored messages are dropped as duplicates on the retry.
+        """
+        config = replace(
+            sample_config,
+            deduplication=DeduplicationConfig(enabled=True),
+            dedup_db_path=str(tmp_path / "dedup.db"),
+        )
+        summarizer = NewsSummarizer(config)
+        summarizer.deduplicator.start()
+        # The job sorts newest first, so the oldest message is deduplicated last:
+        # the other two are already stored when it raises.
+        oldest = min(sample_messages, key=lambda m: m.timestamp)
+        stored_first = [m for m in sample_messages if m is not oldest]
+
+        def fail_on_oldest(message: Message) -> ArticleFingerprint:
+            if message.id == oldest.id:
+                raise RuntimeError("bad LLM output")
+            return self._fingerprint(message)
+
+        with patch.object(
+            summarizer.deduplicator, "extract_features", side_effect=fail_on_oldest
+        ):
+            await self._run_job(summarizer, sample_messages, [], sample_summary)
+
+        for message in stored_first:
+            assert not summarizer.deduplicator._db.url_exists(message.url)
+        assert summarizer._seen_urls == set()
+        summarizer.deduplicator.stop()
+
+    async def test_posted_window_keeps_fingerprints(
+        self,
+        sample_config: Config,
+        sample_messages: list[Message],
+        sample_summary: MagicMock,
+        tmp_path: Path,
+    ) -> None:
+        """After a posted summary, the same messages are duplicates on the next run."""
+        config = replace(
+            sample_config,
+            deduplication=DeduplicationConfig(enabled=True),
+            dedup_db_path=str(tmp_path / "dedup.db"),
+        )
+        summarizer = NewsSummarizer(config)
+        summarizer.deduplicator.start()
+
+        with patch.object(
+            summarizer.deduplicator, "extract_features", side_effect=self._fingerprint
+        ):
+            await self._run_job(summarizer, sample_messages, [], sample_summary)
+            second_summarize, _ = await self._run_job(
+                summarizer, sample_messages, [], sample_summary
+            )
+
+        summarizer.deduplicator.stop()
+
+        second_summarize.assert_not_called()
+
+    async def test_exception_after_dedup_rolls_back_fingerprints(
+        self, news_summarizer: NewsSummarizer, sample_messages: list[Message]
+    ) -> None:
+        """A crash between dedup and posting forgets the run's fingerprints."""
+        news_summarizer.config.deduplication.enabled = True
+        with (
+            patch.object(
+                news_summarizer.deduplicator, "process_messages", return_value=sample_messages
+            ),
+            patch.object(news_summarizer.deduplicator, "cleanup", return_value=0),
+            patch.object(
+                news_summarizer.deduplicator, "rollback_last_batch", return_value=3
+            ) as mock_rollback,
+        ):
+            await self._run_job(news_summarizer, sample_messages, [], RuntimeError("boom"))
+
+        mock_rollback.assert_called_once()
+        assert news_summarizer._seen_urls == set()
+
+    async def test_rollback_failure_is_logged_not_raised(
+        self, news_summarizer: NewsSummarizer, sample_messages: list[Message]
+    ) -> None:
+        """A broken fingerprint DB during rollback must not crash the job."""
+        news_summarizer.config.deduplication.enabled = True
+        with (
+            patch.object(
+                news_summarizer.deduplicator, "process_messages", return_value=sample_messages
+            ),
+            patch.object(news_summarizer.deduplicator, "cleanup", return_value=0),
+            patch.object(
+                news_summarizer.deduplicator,
+                "rollback_last_batch",
+                side_effect=RuntimeError("db closed"),
+            ) as mock_rollback,
+        ):
+            await self._run_job(news_summarizer, sample_messages, [], None)
+
+        mock_rollback.assert_called_once()
+        assert news_summarizer._seen_urls == set()

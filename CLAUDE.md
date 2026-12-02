@@ -58,6 +58,7 @@ uv run pyright src
 7. OutputWriter posts HTML-formatted summary with 🔹 bullet points and clickable source links (TelegramBot in production, FileWriter in test mode)
 7b. If Bale summary posting fails, the message is queued to `.bale_retry_queue` for automatic retry. Retries health-check Bale first (`getMe`); only if healthy, multiple queued items are condensed via LLM re-summarization into one catch-up message. Failed alerts (radar, cadence notices) are dropped, never queued — a late alert is misleading
 7c. If adaptive cadence is enabled, the pre-dedup filtered message rate (computed in step 4/5, before dedup) is fed to AdaptiveCadenceController, which reschedules the `summarize_news` job when the interval changes and posts a Persian cadence-change notice (reason + old-to-new interval) to the output channels via `post_alert`. With `fast_escalation`, a separate `probe_intensity` job runs every `probe_interval_minutes` to count messages cheaply (no LLM) and can escalate (posting the same notice) between full runs.
+7d. The checkpoint (last-check timestamp and seen RSS URLs) advances only when the window is done: its summary posted to at least one output, or nothing was left to summarize. If the summary fails to generate, every output fails to post, or the job raises, the checkpoint stays and the next run retries the same window (the first window is pinned even when no `.last_check` exists yet). The run's dedup fingerprints are rolled back (`Deduplicator.rollback_last_batch`), otherwise the retried messages would match their own fingerprints and be dropped as duplicates. Fetches are capped at 50 messages per channel/feed, so a long outage keeps only the newest 50 per source.
 8. State persisted: last-check timestamp to state file (.last_check or .last_check.test), seen RSS URLs to .seen_urls file (max 1000 URLs), Bale retry queue to .bale_retry_queue, cadence window + current interval to .cadence_state
 
 ## Code Style
@@ -78,7 +79,7 @@ Tests use pytest-asyncio with auto mode. Shared fixtures in tests/conftest.py in
 
 **Required:** TELEGRAM_API_ID, TELEGRAM_API_HASH, TELEGRAM_SESSION_STRING, TELEGRAM_BOT_TOKEN, OUTPUT_CHANNEL_ID, OPENROUTER_API_KEY
 
-**Optional:** SUMMARY_INTERVAL_MINUTES (default: 30), LLM_MODEL (default: google/gemini-2.5-flash-lite), BALE_BOT_TOKEN (Bale messenger bot token), BALE_CHANNEL_ID (Bale output channel)
+**Optional:** SUMMARY_INTERVAL_MINUTES (default: 30), LLM_MODEL (default: google/gemini-3.5-flash-lite), BALE_BOT_TOKEN (Bale messenger bot token), BALE_CHANNEL_ID (Bale output channel)
 
 **Test Mode:** TEST_MODE (default: false), TEST_SUMMARY_INTERVAL_MINUTES (default: 5), TEST_OUTPUT_DIR (default: output), TEST_STATE_FILE (default: .last_check.test)
 

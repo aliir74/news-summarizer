@@ -341,3 +341,49 @@ class TestCleanupOldDeletes:
         assert deleted == 1
         assert db.count() == 0
         db.close()
+
+
+class TestDeleteUrls:
+    """Tests for FingerprintDatabase.delete_urls."""
+
+    @staticmethod
+    def _fingerprint(url: str) -> ArticleFingerprint:
+        return ArticleFingerprint(
+            url=url,
+            title="title",
+            topic="topic",
+            entities=["Iran"],
+            event_type="report",
+            keywords=["news"],
+            source="Source",
+        )
+
+    def test_deletes_only_given_urls(self, tmp_path: Path) -> None:
+        """Only the listed URLs are removed; unknown URLs are ignored."""
+        db = FingerprintDatabase(tmp_path / "test.db")
+        db.init_db()
+        for url in ("https://a", "https://b", "https://c"):
+            db.store_fingerprint(self._fingerprint(url))
+
+        assert db.delete_urls(["https://a", "https://c", "https://missing"]) == 2
+        assert not db.url_exists("https://a")
+        assert db.url_exists("https://b")
+        assert not db.url_exists("https://c")
+        db.close()
+
+    def test_empty_list_is_a_no_op(self, tmp_path: Path) -> None:
+        """An empty batch deletes nothing."""
+        db = FingerprintDatabase(tmp_path / "test.db")
+        db.init_db()
+        db.store_fingerprint(self._fingerprint("https://a"))
+
+        assert db.delete_urls([]) == 0
+        assert db.count() == 1
+        db.close()
+
+    def test_requires_initialized_db(self, tmp_path: Path) -> None:
+        """Calling before init_db raises, like the other queries."""
+        db = FingerprintDatabase(tmp_path / "test.db")
+        with pytest.raises(RuntimeError):
+            db.delete_urls(["https://a"])
+

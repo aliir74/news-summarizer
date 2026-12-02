@@ -141,11 +141,11 @@ class Config:
 
     # Settings
     summary_interval_minutes: int = 30
-    llm_model: str = "google/gemini-2.5-flash-lite"
+    llm_model: str = "google/gemini-3.5-flash-lite"
 
     # Two-stage summarization settings
     two_stage_summarization: bool = False
-    english_llm_model: str = "google/gemma-2-9b-it"
+    english_llm_model: str = "google/gemma-4-26b-a4b-it"
 
     # Telegram channels to monitor
     channels: list[str] = field(default_factory=list)
@@ -271,9 +271,9 @@ class Config:
             output_channel_id=os.environ["OUTPUT_CHANNEL_ID"],
             openrouter_api_key=os.environ["OPENROUTER_API_KEY"],
             summary_interval_minutes=summary_interval,
-            llm_model=os.getenv("LLM_MODEL", "google/gemini-2.5-flash-lite"),
+            llm_model=os.getenv("LLM_MODEL", "google/gemini-3.5-flash-lite"),
             two_stage_summarization=os.getenv("TWO_STAGE_SUMMARIZATION", "false").lower() == "true",
-            english_llm_model=os.getenv("ENGLISH_LLM_MODEL", "google/gemma-2-9b-it"),
+            english_llm_model=os.getenv("ENGLISH_LLM_MODEL", "google/gemma-4-26b-a4b-it"),
             channels=channels,
             rss_feeds=rss_feeds,
             iran_filter=iran_filter,
