@@ -1493,6 +1493,44 @@ class TestSummarizeJobCheckpoint:
         retried = second_summarize.call_args[0][0]
         assert sorted(m.id for m in retried) == [1, 2, 3]
 
+    async def test_dedup_raising_midway_rolls_back_stored_fingerprints(
+        self,
+        sample_config: Config,
+        sample_messages: list[Message],
+        sample_summary: MagicMock,
+        tmp_path: Path,
+    ) -> None:
+        """If dedup raises after storing some fingerprints, those are rolled back too.
+
+        Otherwise the already-stored messages are dropped as duplicates on the retry.
+        """
+        config = replace(
+            sample_config,
+            deduplication=DeduplicationConfig(enabled=True),
+            dedup_db_path=str(tmp_path / "dedup.db"),
+        )
+        summarizer = NewsSummarizer(config)
+        summarizer.deduplicator.start()
+        # The job sorts newest first, so the oldest message is deduplicated last:
+        # the other two are already stored when it raises.
+        oldest = min(sample_messages, key=lambda m: m.timestamp)
+        stored_first = [m for m in sample_messages if m is not oldest]
+
+        def fail_on_oldest(message: Message) -> ArticleFingerprint:
+            if message.id == oldest.id:
+                raise RuntimeError("bad LLM output")
+            return self._fingerprint(message)
+
+        with patch.object(
+            summarizer.deduplicator, "extract_features", side_effect=fail_on_oldest
+        ):
+            await self._run_job(summarizer, sample_messages, [], sample_summary)
+
+        for message in stored_first:
+            assert not summarizer.deduplicator._db.url_exists(message.url)
+        assert summarizer._seen_urls == set()
+        summarizer.deduplicator.stop()
+
     async def test_posted_window_keeps_fingerprints(
         self,
         sample_config: Config,

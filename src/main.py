@@ -256,8 +256,10 @@ class NewsSummarizer:
 
             # Apply deduplication if enabled
             if self.config.deduplication.enabled and messages:
-                messages = self.deduplicator.process_messages(messages)
+                # Set before the call: process_messages stores fingerprints one by
+                # one, so a raise partway through must still roll back the stored ones.
                 dedup_batch_stored = True
+                messages = self.deduplicator.process_messages(messages)
                 logger.info(f"After deduplication: {len(messages)} unique messages")
 
                 # Cleanup old fingerprints periodically
