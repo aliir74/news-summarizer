@@ -63,3 +63,8 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
+
+[dependency-groups]
+dev = [
+    "ty>=1.5.0",
+]
