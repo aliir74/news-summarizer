@@ -27,13 +27,15 @@ class IranFilter:
     """Configuration for Iran-related content filtering."""
 
     enabled: bool = True
-    keywords: list[str] = field(default_factory=lambda: [
-        "iran",
-        "iranian",
-        "tehran",
-        "ایران",
-        "تهران",
-    ])
+    keywords: list[str] = field(
+        default_factory=lambda: [
+            "iran",
+            "iranian",
+            "tehran",
+            "ایران",
+            "تهران",
+        ]
+    )
 
 
 @dataclass
@@ -110,9 +112,7 @@ class AdaptiveCadenceConfig:
         if self.elevated_floor_rate < 0:
             raise ConfigError("adaptive_cadence.elevated_floor_rate must be >= 0")
         if self.surge_floor_rate < self.elevated_floor_rate:
-            raise ConfigError(
-                "adaptive_cadence.surge_floor_rate must be >= elevated_floor_rate"
-            )
+            raise ConfigError("adaptive_cadence.surge_floor_rate must be >= elevated_floor_rate")
 
 
 @dataclass
@@ -185,7 +185,9 @@ class Config:
     @property
     def effective_summary_interval_minutes(self) -> int:
         """Return the appropriate interval based on test mode."""
-        return self.test_summary_interval_minutes if self.test_mode else self.summary_interval_minutes
+        return (
+            self.test_summary_interval_minutes if self.test_mode else self.summary_interval_minutes
+        )
 
     @property
     def effective_state_file(self) -> Path:
@@ -253,10 +255,7 @@ class Config:
         summary_interval = int(os.getenv("SUMMARY_INTERVAL_MINUTES", "30"))
         # The surge floor cannot be slower than the steady-state baseline, or
         # escalation would "speed up" to a longer interval than normal cadence.
-        if (
-            adaptive_cadence.enabled
-            and adaptive_cadence.min_interval_minutes > summary_interval
-        ):
+        if adaptive_cadence.enabled and adaptive_cadence.min_interval_minutes > summary_interval:
             raise ConfigError(
                 f"adaptive_cadence.min_interval_minutes "
                 f"({adaptive_cadence.min_interval_minutes}) cannot exceed "
@@ -383,12 +382,8 @@ def _load_sources_yaml(
                     raw_cadence.get("min_interval_minutes", defaults.min_interval_minutes)
                 ),
                 max_interval_minutes=max_interval,
-                baseline_window=int(
-                    raw_cadence.get("baseline_window", defaults.baseline_window)
-                ),
-                elevated_ratio=float(
-                    raw_cadence.get("elevated_ratio", defaults.elevated_ratio)
-                ),
+                baseline_window=int(raw_cadence.get("baseline_window", defaults.baseline_window)),
+                elevated_ratio=float(raw_cadence.get("elevated_ratio", defaults.elevated_ratio)),
                 surge_ratio=float(raw_cadence.get("surge_ratio", defaults.surge_ratio)),
                 elevated_floor_rate=float(
                     raw_cadence.get("elevated_floor_rate", defaults.elevated_floor_rate)
@@ -403,9 +398,7 @@ def _load_sources_yaml(
                 min_baseline_rate=float(
                     raw_cadence.get("min_baseline_rate", defaults.min_baseline_rate)
                 ),
-                fast_escalation=bool(
-                    raw_cadence.get("fast_escalation", defaults.fast_escalation)
-                ),
+                fast_escalation=bool(raw_cadence.get("fast_escalation", defaults.fast_escalation)),
                 probe_interval_minutes=int(
                     raw_cadence.get("probe_interval_minutes", defaults.probe_interval_minutes)
                 ),

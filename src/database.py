@@ -58,9 +58,7 @@ class FingerprintDatabase:
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_topic_timestamp ON fingerprints(topic, timestamp)"
         )
-        self._conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_timestamp ON fingerprints(timestamp)"
-        )
+        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_timestamp ON fingerprints(timestamp)")
 
         self._conn.commit()
         logger.info(f"Initialized fingerprint database at {self.db_path}")
@@ -117,9 +115,7 @@ class FingerprintDatabase:
             source=row["source"],
         )
 
-    def get_recent_by_topic(
-        self, topic: str, days: int = 3
-    ) -> list[ArticleFingerprint]:
+    def get_recent_by_topic(self, topic: str, days: int = 3) -> list[ArticleFingerprint]:
         """Get recent fingerprints with matching topic."""
         if not self._conn:
             raise RuntimeError("Database not initialized. Call init_db() first.")

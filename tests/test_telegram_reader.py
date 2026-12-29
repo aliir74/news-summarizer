@@ -128,9 +128,7 @@ class TestTelegramReader:
         assert len(messages) == 1
         assert messages[0].text == "Image caption"
 
-    async def test_get_recent_messages_skip_media_only(
-        self, reader: TelegramReader
-    ) -> None:
+    async def test_get_recent_messages_skip_media_only(self, reader: TelegramReader) -> None:
         """Test that messages without text or caption are skipped."""
         mock_chat = MagicMock()
         mock_chat.title = "Test Channel"
@@ -167,9 +165,7 @@ class TestTelegramReader:
         assert len(messages) == 1
         assert messages[0].id == 1
 
-    async def test_get_recent_messages_channel_not_found(
-        self, reader: TelegramReader
-    ) -> None:
+    async def test_get_recent_messages_channel_not_found(self, reader: TelegramReader) -> None:
         """Test handling of channel not found error."""
         with patch("src.telegram_reader.Client") as mock_client_class:
             mock_client = MagicMock()
@@ -184,9 +180,7 @@ class TestTelegramReader:
 
         assert messages == []
 
-    async def test_get_recent_messages_private_channel(
-        self, reader: TelegramReader
-    ) -> None:
+    async def test_get_recent_messages_private_channel(self, reader: TelegramReader) -> None:
         """Test handling of private channel error."""
         with patch("src.telegram_reader.Client") as mock_client_class:
             mock_client = MagicMock()
@@ -255,8 +249,6 @@ class TestGetRecentMessagesErrors:
             mock_client.get_chat = AsyncMock(side_effect=RuntimeError("boom"))
             reader._client = mock_client
 
-            messages = await reader.get_recent_messages(
-                "channel", datetime(2024, 1, 1)
-            )
+            messages = await reader.get_recent_messages("channel", datetime(2024, 1, 1))
 
         assert messages == []

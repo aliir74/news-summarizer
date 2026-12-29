@@ -94,9 +94,7 @@ class TestCadenceLifecycle:
         """Test the controller stays None when adaptive cadence is disabled."""
         assert news_summarizer.cadence_controller is None
 
-    def test_recent_radar_alert_defaults_false(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    def test_recent_radar_alert_defaults_false(self, news_summarizer: NewsSummarizer) -> None:
         """Test the recent-radar-alert flag starts False."""
         assert news_summarizer._recent_radar_alert is False
 
@@ -164,23 +162,17 @@ class TestCadenceInSummarizeJob:
         # Seed a low baseline so the burst reads as a surge.
         summarizer.cadence_controller._rate_window = [0.1, 0.1, 0.1, 0.1, 0.1]
 
-        mock_reschedule, _ = await self._run_job(
-            summarizer, [_iran_msg() for _ in range(50)]
-        )
+        mock_reschedule, _ = await self._run_job(summarizer, [_iran_msg() for _ in range(50)])
 
         mock_reschedule.assert_called_once()
         kwargs = mock_reschedule.call_args.kwargs
         assert kwargs["minutes"] < 30
 
-    async def test_disabled_never_reschedules(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    async def test_disabled_never_reschedules(self, news_summarizer: NewsSummarizer) -> None:
         """Test no rescheduling happens when adaptive cadence is disabled."""
         assert news_summarizer.cadence_controller is None
 
-        mock_reschedule, mock_post_alert = await self._run_job(
-            news_summarizer, [_iran_msg()]
-        )
+        mock_reschedule, mock_post_alert = await self._run_job(news_summarizer, [_iran_msg()])
 
         mock_reschedule.assert_not_called()
         mock_post_alert.assert_not_called()
@@ -195,9 +187,7 @@ class TestCadenceInSummarizeJob:
         assert summarizer.cadence_controller is not None
         summarizer.cadence_controller._rate_window = [1.0, 1.0, 1.0, 1.0, 1.0]
 
-        mock_reschedule, _ = await self._run_job(
-            summarizer, [_iran_msg("جنگ در ایران آغاز شد")]
-        )
+        mock_reschedule, _ = await self._run_job(summarizer, [_iran_msg("جنگ در ایران آغاز شد")])
 
         mock_reschedule.assert_not_called()
 
@@ -212,26 +202,20 @@ class TestCadenceInSummarizeJob:
 
         assert summarizer._recent_radar_alert is False
 
-    async def test_interval_change_posts_persian_notice(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_interval_change_posts_persian_notice(self, cadence_config: Config) -> None:
         """Test an interval change posts the Persian notice via post_alert."""
         summarizer = NewsSummarizer(cadence_config)
         assert summarizer.cadence_controller is not None
         summarizer.cadence_controller._rate_window = [0.1, 0.1, 0.1, 0.1, 0.1]
 
-        _, mock_post_alert = await self._run_job(
-            summarizer, [_iran_msg() for _ in range(50)]
-        )
+        _, mock_post_alert = await self._run_job(summarizer, [_iran_msg() for _ in range(50)])
 
         mock_post_alert.assert_called_once()
         notice = mock_post_alert.call_args.args[0]
         assert "افزایش حجم اخبار" in notice
         assert "دقیقه" in notice
 
-    async def test_no_notice_when_interval_unchanged(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_no_notice_when_interval_unchanged(self, cadence_config: Config) -> None:
         """Test no notice is posted when the interval did not change."""
         summarizer = NewsSummarizer(cadence_config)
         assert summarizer.cadence_controller is not None
@@ -252,9 +236,7 @@ class TestIntensityProbe:
         cfg.adaptive_cadence.probe_interval_minutes = 5
         return cfg
 
-    async def test_probe_job_scheduled_when_fast_escalation(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_probe_job_scheduled_when_fast_escalation(self, cadence_config: Config) -> None:
         """Test start() adds the probe job when fast_escalation is on."""
         summarizer = NewsSummarizer(self._fast_config(cadence_config))
         with (
@@ -322,9 +304,7 @@ class TestIntensityProbe:
         assert mock_reschedule.call_args.kwargs["minutes"] < 30
         mock_modify.assert_not_called()  # probe only reschedules, never fires early
 
-    async def test_probe_window_smooths_small_cluster(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_probe_window_smooths_small_cluster(self, cadence_config: Config) -> None:
         """Test the trailing window stops a tiny burst from reading as a surge.
 
         Two messages over the 15-min window is 0.13/min (NORMAL vs a 0.1
@@ -366,9 +346,7 @@ class TestIntensityProbe:
         since = mock_fetch.call_args.args[0]
         assert (datetime.now() - since) > timedelta(minutes=10)
 
-    async def test_probe_never_fires_immediate_catchup(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_probe_never_fires_immediate_catchup(self, cadence_config: Config) -> None:
         """Test the probe never triggers an immediate catch-up, even on war vocab."""
         summarizer = NewsSummarizer(self._fast_config(cadence_config))
         assert summarizer.cadence_controller is not None
@@ -464,9 +442,7 @@ class TestIntensityProbe:
         # The probe passed a throwaway empty seen_urls set to the RSS reader.
         assert mock_rss.call_args.kwargs.get("seen_urls") == set()
 
-    async def test_probe_noop_without_controller(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    async def test_probe_noop_without_controller(self, news_summarizer: NewsSummarizer) -> None:
         """Test the probe is a no-op when no controller is configured."""
         # Should not raise even though cadence is disabled.
         await news_summarizer._probe_intensity_job()
@@ -630,9 +606,7 @@ class TestIntensityProbe:
             assert len(call_args) == 1
             assert "Iran" in call_args[0].text
 
-    def test_load_last_check_file_exists(
-        self, sample_config: Config, tmp_path: Path
-    ) -> None:
+    def test_load_last_check_file_exists(self, sample_config: Config, tmp_path: Path) -> None:
         """Test loading last check timestamp from file."""
         # Create a temporary last check file
         last_check = datetime(2024, 1, 15, 10, 0)
@@ -674,9 +648,7 @@ class TestIntensityProbe:
 
         assert summarizer._last_check is None
 
-    def test_load_last_check_invalid_json(
-        self, sample_config: Config, tmp_path: Path
-    ) -> None:
+    def test_load_last_check_invalid_json(self, sample_config: Config, tmp_path: Path) -> None:
         """Test loading last check with invalid JSON."""
         check_file = tmp_path / ".last_check"
         check_file.write_text("invalid json")
@@ -697,9 +669,7 @@ class TestIntensityProbe:
 
         assert summarizer._last_check is None
 
-    def test_save_last_check(
-        self, sample_config: Config, tmp_path: Path
-    ) -> None:
+    def test_save_last_check(self, sample_config: Config, tmp_path: Path) -> None:
         """Test saving last check timestamp to file."""
         check_file = tmp_path / ".last_check"
 
@@ -781,12 +751,13 @@ class TestSeenUrls:
 
         assert news_summarizer._seen_urls == set()
 
-    def test_save_seen_urls(
-        self, news_summarizer: NewsSummarizer, tmp_path: Path
-    ) -> None:
+    def test_save_seen_urls(self, news_summarizer: NewsSummarizer, tmp_path: Path) -> None:
         """Test saving seen URLs to file."""
         urls_file = tmp_path / ".seen_urls"
-        news_summarizer._seen_urls = {"https://example.com/article1", "https://example.com/article2"}
+        news_summarizer._seen_urls = {
+            "https://example.com/article1",
+            "https://example.com/article2",
+        }
 
         with patch("src.main.SEEN_URLS_FILE", urls_file):
             news_summarizer._save_seen_urls()
@@ -802,7 +773,9 @@ class TestSeenUrls:
         """Test that saving seen URLs limits to MAX_SEEN_URLS."""
         urls_file = tmp_path / ".seen_urls"
         # Create more URLs than the max
-        news_summarizer._seen_urls = {f"https://example.com/article{i}" for i in range(MAX_SEEN_URLS + 100)}
+        news_summarizer._seen_urls = {
+            f"https://example.com/article{i}" for i in range(MAX_SEEN_URLS + 100)
+        }
 
         with patch("src.main.SEEN_URLS_FILE", urls_file):
             news_summarizer._save_seen_urls()
@@ -835,7 +808,10 @@ class TestSeenUrls:
                 return_value=sample_summary,
             ),
             patch.object(
-                news_summarizer.output_writer, "post_summary", new_callable=AsyncMock, return_value=True
+                news_summarizer.output_writer,
+                "post_summary",
+                new_callable=AsyncMock,
+                return_value=True,
             ),
         ):
             await news_summarizer._summarize_job()
@@ -871,7 +847,10 @@ class TestSeenUrls:
                 return_value=sample_summary,
             ),
             patch.object(
-                news_summarizer.output_writer, "post_summary", new_callable=AsyncMock, return_value=True
+                news_summarizer.output_writer,
+                "post_summary",
+                new_callable=AsyncMock,
+                return_value=True,
             ),
         ):
             await news_summarizer._summarize_job()
@@ -904,7 +883,9 @@ class TestTestMode:
         """Test that TelegramBot is used in production mode."""
         assert isinstance(news_summarizer.output_writer, TelegramBot)
 
-    def test_uses_test_state_file(self, test_mode_summarizer: NewsSummarizer, tmp_path: Path) -> None:
+    def test_uses_test_state_file(
+        self, test_mode_summarizer: NewsSummarizer, tmp_path: Path
+    ) -> None:
         """Test that test mode uses separate state file."""
         assert test_mode_summarizer._state_file == tmp_path / ".last_check.test"
 
@@ -945,9 +926,7 @@ def dedup_config(sample_config: Config) -> Config:
 class TestRadarLifecycle:
     """Tests for the Cloudflare Radar monitor lifecycle in NewsSummarizer."""
 
-    def test_radar_monitor_created_when_enabled_with_token(
-        self, radar_config: Config
-    ) -> None:
+    def test_radar_monitor_created_when_enabled_with_token(self, radar_config: Config) -> None:
         """The radar monitor is created when enabled and a token is present."""
         summarizer = NewsSummarizer(radar_config)
         assert summarizer.radar_monitor is not None
@@ -1154,9 +1133,7 @@ class TestSummarizeJobErrorPaths:
                 new_callable=AsyncMock,
                 return_value=[],
             ),
-            patch.object(
-                news_summarizer.summarizer, "summarize_news", return_value=sample_summary
-            ),
+            patch.object(news_summarizer.summarizer, "summarize_news", return_value=sample_summary),
             patch.object(
                 news_summarizer.output_writer,
                 "post_summary",
@@ -1168,9 +1145,7 @@ class TestSummarizeJobErrorPaths:
 
         mock_post.assert_awaited_once()
 
-    async def test_summarize_job_handles_exception(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    async def test_summarize_job_handles_exception(self, news_summarizer: NewsSummarizer) -> None:
         """An exception inside the summarize job is caught and logged."""
         with patch.object(
             news_summarizer.telegram_reader,
@@ -1194,9 +1169,7 @@ class TestSummarizeJobErrorPaths:
         ):
             await summarizer._probe_intensity_job()  # Should not raise.
 
-    async def test_post_cadence_notice_logs_failure(
-        self, cadence_config: Config
-    ) -> None:
+    async def test_post_cadence_notice_logs_failure(self, cadence_config: Config) -> None:
         """A failed cadence-notice post is logged as an error."""
         summarizer = NewsSummarizer(cadence_config)
         decision = CadenceDecision(
@@ -1221,9 +1194,7 @@ class TestSummarizeJobErrorPaths:
 class TestStateSaveErrors:
     """Tests for OSError handling when persisting state."""
 
-    def test_save_last_check_handles_os_error(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    def test_save_last_check_handles_os_error(self, news_summarizer: NewsSummarizer) -> None:
         """An OSError while saving the last-check timestamp is swallowed."""
         fake_path = MagicMock()
         fake_path.write_text.side_effect = OSError("disk full")
@@ -1234,9 +1205,7 @@ class TestStateSaveErrors:
 
         fake_path.write_text.assert_called_once()
 
-    def test_save_seen_urls_handles_os_error(
-        self, news_summarizer: NewsSummarizer
-    ) -> None:
+    def test_save_seen_urls_handles_os_error(self, news_summarizer: NewsSummarizer) -> None:
         """An OSError while saving seen URLs is swallowed."""
         fake_path = MagicMock()
         fake_path.write_text.side_effect = OSError("disk full")
@@ -1521,9 +1490,7 @@ class TestSummarizeJobCheckpoint:
                 raise RuntimeError("bad LLM output")
             return self._fingerprint(message)
 
-        with patch.object(
-            summarizer.deduplicator, "extract_features", side_effect=fail_on_oldest
-        ):
+        with patch.object(summarizer.deduplicator, "extract_features", side_effect=fail_on_oldest):
             await self._run_job(summarizer, sample_messages, [], sample_summary)
 
         for message in stored_first:

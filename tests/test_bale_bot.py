@@ -64,9 +64,7 @@ class TestBaleBot:
         with pytest.raises(RuntimeError, match="not started"):
             _ = bot.client
 
-    async def test_post_summary_success(
-        self, bot: BaleBot, sample_summary: Summary
-    ) -> None:
+    async def test_post_summary_success(self, bot: BaleBot, sample_summary: Summary) -> None:
         """Test successful summary posting."""
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
@@ -78,18 +76,14 @@ class TestBaleBot:
         assert result is True
         await bot.stop()
 
-    async def test_post_summary_failure(
-        self, bot: BaleBot, sample_summary: Summary
-    ) -> None:
+    async def test_post_summary_failure(self, bot: BaleBot, sample_summary: Summary) -> None:
         """Test handling of posting failure."""
         await bot.start()
         with patch.object(
             bot._client,
             "post",
             new_callable=AsyncMock,
-            side_effect=httpx.HTTPStatusError(
-                "Error", request=MagicMock(), response=MagicMock()
-            ),
+            side_effect=httpx.HTTPStatusError("Error", request=MagicMock(), response=MagicMock()),
         ):
             result = await bot.post_summary(sample_summary)
 
@@ -116,9 +110,7 @@ class TestBaleBot:
 
         await bot.stop()
 
-    async def test_send_message_no_parse_mode(
-        self, bot: BaleBot
-    ) -> None:
+    async def test_send_message_no_parse_mode(self, bot: BaleBot) -> None:
         """Test that _send_message does not include parse_mode (Bale ignores it)."""
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
@@ -248,15 +240,11 @@ class TestBaleBotRetryQueue:
             assert len(bot._queue) == 0
             await bot.stop()
 
-    async def test_load_queue_on_start(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_load_queue_on_start(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that queue is loaded from disk on start."""
         queue_file = tmp_path / "bale_retry_queue"
         queue_data = {
-            "items": [
-                {"text": "queued message", "queued_at": datetime.now().isoformat()}
-            ]
+            "items": [{"text": "queued message", "queued_at": datetime.now().isoformat()}]
         }
         queue_file.write_text(json.dumps(queue_data))
 
@@ -266,9 +254,7 @@ class TestBaleBotRetryQueue:
             assert bot._queue[0]["text"] == "queued message"
             await bot.stop()
 
-    async def test_load_queue_missing_file(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_load_queue_missing_file(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that missing queue file is handled gracefully."""
         queue_file = tmp_path / "nonexistent_queue"
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
@@ -276,9 +262,7 @@ class TestBaleBotRetryQueue:
             assert len(bot._queue) == 0
             await bot.stop()
 
-    async def test_load_queue_corrupted_file(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_load_queue_corrupted_file(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that corrupted queue file is handled gracefully."""
         queue_file = tmp_path / "bale_retry_queue"
         queue_file.write_text("not valid json{{{")
@@ -290,9 +274,7 @@ class TestBaleBotRetryQueue:
 
     def test_prune_expired_items(self, bot: BaleBot) -> None:
         """Test that items older than max age are pruned."""
-        old_time = (
-            datetime.now() - timedelta(hours=BALE_QUEUE_MAX_AGE_HOURS + 1)
-        ).isoformat()
+        old_time = (datetime.now() - timedelta(hours=BALE_QUEUE_MAX_AGE_HOURS + 1)).isoformat()
         bot._queue = [
             {"text": "old message", "queued_at": old_time},
             {"text": "recent message", "queued_at": datetime.now().isoformat()},
@@ -317,9 +299,7 @@ class TestBaleBotRetryQueue:
         assert removed == 0
         assert len(bot._queue) == 2
 
-    async def test_flush_queue_success(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_queue_success(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that successful flush clears the queue."""
         queue_file = tmp_path / "bale_retry_queue"
         mock_response = MagicMock()
@@ -327,17 +307,12 @@ class TestBaleBotRetryQueue:
 
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
             await bot.start()
-            bot._queue = [
-                {"text": "queued msg", "queued_at": datetime.now().isoformat()}
-            ]
+            bot._queue = [{"text": "queued msg", "queued_at": datetime.now().isoformat()}]
 
             with (
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
                 patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
-                    return_value=mock_response
+                    bot._client, "post", new_callable=AsyncMock, return_value=mock_response
                 ),
             ):
                 result = await bot._flush_queue()
@@ -346,23 +321,19 @@ class TestBaleBotRetryQueue:
             assert len(bot._queue) == 0
             await bot.stop()
 
-    async def test_flush_queue_failure_keeps_items(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_queue_failure_keeps_items(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that failed flush keeps items in queue."""
         queue_file = tmp_path / "bale_retry_queue"
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
             await bot.start()
-            bot._queue = [
-                {"text": "queued msg", "queued_at": datetime.now().isoformat()}
-            ]
+            bot._queue = [{"text": "queued msg", "queued_at": datetime.now().isoformat()}]
 
             with (
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
                 patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
+                    bot._client,
+                    "post",
+                    new_callable=AsyncMock,
                     side_effect=Exception("still down"),
                 ),
             ):
@@ -384,9 +355,7 @@ class TestBaleBotRetryQueue:
         mock_send.assert_not_called()
         await bot.stop()
 
-    async def test_flush_re_summarizes_multiple(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_re_summarizes_multiple(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that multiple queued items are re-summarized."""
         queue_file = tmp_path / "bale_retry_queue"
         mock_response = MagicMock()
@@ -401,19 +370,14 @@ class TestBaleBotRetryQueue:
             ]
 
             with (
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
                 patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
-                    return_value=mock_response
+                    bot._client, "post", new_callable=AsyncMock, return_value=mock_response
                 ),
             ):
                 await bot._flush_queue()
 
-            bot._summarizer.re_summarize.assert_called_once_with(
-                ["summary 1", "summary 2"]
-            )
+            bot._summarizer.re_summarize.assert_called_once_with(["summary 1", "summary 2"])
             await bot.stop()
 
     async def test_flush_single_item_no_re_summarize(
@@ -426,17 +390,12 @@ class TestBaleBotRetryQueue:
 
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
             await bot.start()
-            bot._queue = [
-                {"text": "only one", "queued_at": datetime.now().isoformat()}
-            ]
+            bot._queue = [{"text": "only one", "queued_at": datetime.now().isoformat()}]
 
             with (
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
                 patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
-                    return_value=mock_response
+                    bot._client, "post", new_callable=AsyncMock, return_value=mock_response
                 ),
             ):
                 await bot._flush_queue()
@@ -444,9 +403,7 @@ class TestBaleBotRetryQueue:
             bot._summarizer.re_summarize.assert_not_called()
             await bot.stop()
 
-    async def test_flush_re_summarize_fallback(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_re_summarize_fallback(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that LLM failure falls back to most recent item."""
         queue_file = tmp_path / "bale_retry_queue"
         mock_response = MagicMock()
@@ -462,12 +419,9 @@ class TestBaleBotRetryQueue:
             ]
 
             with (
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
                 patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
-                    return_value=mock_response
+                    bot._client, "post", new_callable=AsyncMock, return_value=mock_response
                 ) as mock_post,
             ):
                 await bot._flush_queue()
@@ -477,9 +431,7 @@ class TestBaleBotRetryQueue:
             assert sent_text == "newest"
             await bot.stop()
 
-    async def test_flush_skips_when_bale_unhealthy(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_skips_when_bale_unhealthy(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that flush skips LLM call when Bale health check fails."""
         queue_file = tmp_path / "bale_retry_queue"
         mock_response = MagicMock()
@@ -523,12 +475,10 @@ class TestBaleBotRetryQueue:
 
             with (
                 patch.object(
-                    bot._client, "get", new_callable=AsyncMock,
-                    return_value=healthy_response
+                    bot._client, "get", new_callable=AsyncMock, return_value=healthy_response
                 ),
                 patch.object(
-                    bot._client, "post", new_callable=AsyncMock,
-                    return_value=send_response
+                    bot._client, "post", new_callable=AsyncMock, return_value=send_response
                 ),
             ):
                 result = await bot._flush_queue()
@@ -546,33 +496,25 @@ class TestBaleBotRetryQueue:
         await bot.stop()
         assert bot._retry_task.done()
 
-    async def test_save_queue_on_stop(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_save_queue_on_stop(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that queue is saved when bot stops."""
         queue_file = tmp_path / "bale_retry_queue"
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
             await bot.start()
-            bot._queue = [
-                {"text": "persist me", "queued_at": datetime.now().isoformat()}
-            ]
+            bot._queue = [{"text": "persist me", "queued_at": datetime.now().isoformat()}]
             await bot.stop()
 
             saved = json.loads(queue_file.read_text())
             assert len(saved["items"]) == 1
             assert saved["items"][0]["text"] == "persist me"
 
-    async def test_persian_text_persistence(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_persian_text_persistence(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that Persian content survives save/load cycle."""
         queue_file = tmp_path / "bale_retry_queue"
         persian_text = "این یک خلاصه خبری فارسی است"
 
         with patch("src.bale_bot.BALE_QUEUE_FILE", queue_file):
-            bot._queue = [
-                {"text": persian_text, "queued_at": datetime.now().isoformat()}
-            ]
+            bot._queue = [{"text": persian_text, "queued_at": datetime.now().isoformat()}]
             bot._save_queue()
 
             bot._queue = []
@@ -581,9 +523,7 @@ class TestBaleBotRetryQueue:
             assert len(bot._queue) == 1
             assert bot._queue[0]["text"] == persian_text
 
-    async def test_flush_concurrency_safety(
-        self, bot: BaleBot, tmp_path: MagicMock
-    ) -> None:
+    async def test_flush_concurrency_safety(self, bot: BaleBot, tmp_path: MagicMock) -> None:
         """Test that items added during flush survive."""
         queue_file = tmp_path / "bale_retry_queue"
         mock_response = MagicMock()
@@ -602,12 +542,8 @@ class TestBaleBotRetryQueue:
                 return await original_send(*args, **kwargs)
 
             with (
-                patch.object(
-                    bot, "_is_healthy", new_callable=AsyncMock, return_value=True
-                ),
-                patch.object(
-                    bot._client, "post", new_callable=lambda: send_and_add
-                ),
+                patch.object(bot, "_is_healthy", new_callable=AsyncMock, return_value=True),
+                patch.object(bot._client, "post", new_callable=lambda: send_and_add),
             ):
                 await bot._flush_queue()
 

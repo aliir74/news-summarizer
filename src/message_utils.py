@@ -15,9 +15,7 @@ MAX_MESSAGE_LENGTH = 4096
 # Pattern: (source label | URL) at end of bullet
 # Label allows one level of nested parens e.g. "Reuters (via Google News)"
 # but excludes | and newlines to prevent cross-bullet matching.
-SOURCE_LINK_PATTERN = re.compile(
-    r"\(((?:[^|()\n]|\([^)]*\))+?)\s*\|\s*(https?://[^\s)]+)\)"
-)
+SOURCE_LINK_PATTERN = re.compile(r"\(((?:[^|()\n]|\([^)]*\))+?)\s*\|\s*(https?://[^\s)]+)\)")
 
 # Pattern: line-starting bullet markers (markdown, numbered, dashed)
 BULLET_PATTERN = re.compile(
@@ -30,9 +28,7 @@ BULLET_PATTERN = re.compile(
 )
 
 # Pattern: [1] or [1,3] or [1, 3] or [۱،۳] (Persian digits + comma)
-SOURCE_REF_PATTERN = re.compile(
-    r"\[([0-9۰-۹]+(?:\s*[,،]\s*[0-9۰-۹]+)*)\]"
-)
+SOURCE_REF_PATTERN = re.compile(r"\[([0-9۰-۹]+(?:\s*[,،]\s*[0-9۰-۹]+)*)\]")
 
 # Persian digit to ASCII mapping
 _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
@@ -55,10 +51,7 @@ def resolve_source_refs(text: str, source_refs: SourceRefMap) -> str:
 
     def _replacer(match: re.Match[str]) -> str:
         refs_str = match.group(1)
-        nums = [
-            int(n.strip().translate(_PERSIAN_DIGITS))
-            for n in re.split(r"[,،]", refs_str)
-        ]
+        nums = [int(n.strip().translate(_PERSIAN_DIGITS)) for n in re.split(r"[,،]", refs_str)]
         parts: list[str] = []
         seen: set[int] = set()
         for num in nums:
@@ -99,7 +92,7 @@ def format_html_links(text: str) -> str:
 
     for match in matches:
         # Escape text before this match
-        result.append(html.escape(text[last_end:match.start()]))
+        result.append(html.escape(text[last_end : match.start()]))
         # Build HTML link
         label = html.escape(match.group(1).strip())
         url = match.group(2).strip()

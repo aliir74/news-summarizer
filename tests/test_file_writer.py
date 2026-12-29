@@ -92,9 +92,7 @@ class TestFileWriter:
         content = output_file.read_text()
         assert "Written at:" in content
 
-    async def test_post_summary_returns_false_on_error(
-        self, test_mode_config: Config
-    ) -> None:
+    async def test_post_summary_returns_false_on_error(self, test_mode_config: Config) -> None:
         """Test that post_summary returns False on write error."""
         # Create file writer with invalid directory path
         invalid_config = Config(
@@ -134,9 +132,7 @@ class TestFileWriter:
         assert "internet outage detected" in content
         assert "Alert at:" in content
 
-    async def test_post_alert_returns_false_on_error(
-        self, test_mode_config: Config
-    ) -> None:
+    async def test_post_alert_returns_false_on_error(self, test_mode_config: Config) -> None:
         """Test that post_alert returns False on write error."""
         invalid_config = Config(
             telegram_api_id=test_mode_config.telegram_api_id,

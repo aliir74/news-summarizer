@@ -36,9 +36,7 @@ class TestCloudflareRadarMonitor:
 
         assert monitor._http_client is not None
 
-    def test_client_property_raises_when_not_started(
-        self, radar_config: Config
-    ) -> None:
+    def test_client_property_raises_when_not_started(self, radar_config: Config) -> None:
         """Test that accessing client raises when not started."""
         monitor = CloudflareRadarMonitor(radar_config)
 
@@ -68,16 +66,12 @@ class TestCloudflareRadarMonitor:
             assert anomalies[1].status == AnomalyStatus.VERIFIED
             assert anomalies[1].asn == 12345
 
-    async def test_get_cloudflare_anomalies_handles_http_error(
-        self, radar_config: Config
-    ) -> None:
+    async def test_get_cloudflare_anomalies_handles_http_error(self, radar_config: Config) -> None:
         """Test graceful handling of HTTP errors."""
         monitor = CloudflareRadarMonitor(radar_config)
 
         with patch.object(monitor, "_http_client") as mock_client:
-            mock_client.get = AsyncMock(
-                side_effect=httpx.HTTPError("Connection failed")
-            )
+            mock_client.get = AsyncMock(side_effect=httpx.HTTPError("Connection failed"))
             monitor._http_client = mock_client
 
             anomalies = await monitor.get_cloudflare_anomalies()
@@ -105,16 +99,12 @@ class TestCloudflareRadarMonitor:
             assert data_points[1].value == 0.90
             assert data_points[2].value == 0.80
 
-    async def test_get_traffic_timeseries_handles_http_error(
-        self, radar_config: Config
-    ) -> None:
+    async def test_get_traffic_timeseries_handles_http_error(self, radar_config: Config) -> None:
         """Test graceful handling of HTTP errors in timeseries."""
         monitor = CloudflareRadarMonitor(radar_config)
 
         with patch.object(monitor, "_http_client") as mock_client:
-            mock_client.get = AsyncMock(
-                side_effect=httpx.HTTPError("Connection failed")
-            )
+            mock_client.get = AsyncMock(side_effect=httpx.HTTPError("Connection failed"))
             monitor._http_client = mock_client
 
             data_points = await monitor.get_traffic_timeseries()
@@ -188,9 +178,7 @@ class TestCloudflareRadarMonitor:
         monitor = CloudflareRadarMonitor(radar_config)
 
         mock_response = MagicMock()
-        mock_response.json.return_value = {
-            "result": {"serie_0": {"timestamps": [], "values": []}}
-        }
+        mock_response.json.return_value = {"result": {"serie_0": {"timestamps": [], "values": []}}}
         mock_response.raise_for_status = MagicMock()
 
         with patch.object(monitor, "_http_client") as mock_client:
@@ -231,9 +219,7 @@ class TestCloudflareRadarMonitor:
             alerts = await monitor.check_all()
 
             # Should have 2 anomaly alerts (no traffic change since stable)
-            anomaly_alerts = [
-                a for a in alerts if a.alert_type == AlertType.CLOUDFLARE_ANOMALY
-            ]
+            anomaly_alerts = [a for a in alerts if a.alert_type == AlertType.CLOUDFLARE_ANOMALY]
             assert len(anomaly_alerts) == 2
 
     async def test_check_all_deduplicates_anomalies(
@@ -269,9 +255,7 @@ class TestCloudflareRadarMonitor:
             alerts = await monitor.check_all()
 
             # Should only have 1 anomaly alert (anomaly-123 was already seen)
-            anomaly_alerts = [
-                a for a in alerts if a.alert_type == AlertType.CLOUDFLARE_ANOMALY
-            ]
+            anomaly_alerts = [a for a in alerts if a.alert_type == AlertType.CLOUDFLARE_ANOMALY]
             assert len(anomaly_alerts) == 1
             assert anomaly_alerts[0].anomaly_id == "anomaly-456"
 
@@ -304,9 +288,7 @@ class TestCloudflareRadarMonitor:
             alerts = await monitor.check_all()
 
             # Should have 1 traffic change alert
-            change_alerts = [
-                a for a in alerts if a.alert_type == AlertType.TRAFFIC_CHANGE
-            ]
+            change_alerts = [a for a in alerts if a.alert_type == AlertType.TRAFFIC_CHANGE]
             assert len(change_alerts) == 1
             assert change_alerts[0].change_percent is not None
             assert change_alerts[0].change_percent < 0  # Drop
@@ -317,9 +299,7 @@ class TestCloudflareRadarMonitor:
         """Test that state is correctly saved and loaded."""
         # Use temp file for state
         state_file = tmp_path / ".radar_state"
-        monkeypatch.setattr(
-            "src.cloudflare_radar.RADAR_STATE_FILE", state_file
-        )
+        monkeypatch.setattr("src.cloudflare_radar.RADAR_STATE_FILE", state_file)
 
         monitor = CloudflareRadarMonitor(radar_config)
         monitor._seen_anomaly_ids = {"anomaly-1", "anomaly-2"}
@@ -379,9 +359,7 @@ class TestCloudflareRadarCoverage:
         assert len(anomalies) == 1
         assert anomalies[0].status == AnomalyStatus.UNVERIFIED
 
-    async def test_anomaly_unparseable_item_is_skipped(
-        self, radar_config: Config
-    ) -> None:
+    async def test_anomaly_unparseable_item_is_skipped(self, radar_config: Config) -> None:
         """An anomaly with an unparseable startDate is skipped, not fatal."""
         response = MagicMock()
         response.raise_for_status = MagicMock()
@@ -403,9 +381,7 @@ class TestCloudflareRadarCoverage:
 
         assert anomalies == []
 
-    async def test_anomaly_generic_exception_returns_empty(
-        self, radar_config: Config
-    ) -> None:
+    async def test_anomaly_generic_exception_returns_empty(self, radar_config: Config) -> None:
         """A non-HTTP error while fetching anomalies returns an empty list."""
         response = MagicMock()
         response.raise_for_status = MagicMock()
@@ -416,9 +392,7 @@ class TestCloudflareRadarCoverage:
 
         assert anomalies == []
 
-    async def test_timeseries_unparseable_point_is_skipped(
-        self, radar_config: Config
-    ) -> None:
+    async def test_timeseries_unparseable_point_is_skipped(self, radar_config: Config) -> None:
         """A traffic data point with a null value is skipped."""
         response = MagicMock()
         response.raise_for_status = MagicMock()
@@ -437,9 +411,7 @@ class TestCloudflareRadarCoverage:
         assert len(data_points) == 1
         assert data_points[0].value == 0.9
 
-    async def test_timeseries_generic_exception_returns_empty(
-        self, radar_config: Config
-    ) -> None:
+    async def test_timeseries_generic_exception_returns_empty(self, radar_config: Config) -> None:
         """A non-HTTP error while fetching the timeseries returns an empty list."""
         response = MagicMock()
         response.raise_for_status = MagicMock()
@@ -450,9 +422,7 @@ class TestCloudflareRadarCoverage:
 
         assert data_points == []
 
-    async def test_detect_traffic_change_skips_zero_previous(
-        self, radar_config: Config
-    ) -> None:
+    async def test_detect_traffic_change_skips_zero_previous(self, radar_config: Config) -> None:
         """A zero previous value short-circuits change detection (no div-by-zero)."""
         response = MagicMock()
         response.raise_for_status = MagicMock()
@@ -584,9 +554,7 @@ class TestFormatAnomalyAlert:
         assert "radar.cloudflare.com" in message
         assert "#InternetOutage" in message
 
-    def test_format_anomaly_alert_includes_timestamp(
-        self, sample_anomaly: Anomaly
-    ) -> None:
+    def test_format_anomaly_alert_includes_timestamp(self, sample_anomaly: Anomaly) -> None:
         """Test that anomaly alert includes timestamp."""
         message = format_anomaly_alert(sample_anomaly)
 

@@ -132,9 +132,7 @@ class AdaptiveCadenceController:
             try:
                 data = json.loads(CADENCE_STATE_FILE.read_text())
                 self._rate_window = [float(r) for r in data.get("rate_window", [])]
-                self._current_interval = int(
-                    data.get("current_interval", self._baseline_interval)
-                )
+                self._current_interval = int(data.get("current_interval", self._baseline_interval))
                 self._calm_streak = max(int(data.get("calm_streak", 0)), 0)
                 level_str = data.get("current_level", IntensityLevel.NORMAL.value)
                 try:
@@ -242,9 +240,7 @@ class AdaptiveCadenceController:
             return CadenceChangeReason.CALM_DECAY
         return None
 
-    def record_and_compute(
-        self, rate: float, *, radar_alert: bool = False
-    ) -> CadenceDecision:
+    def record_and_compute(self, rate: float, *, radar_alert: bool = False) -> CadenceDecision:
         """Record a measured rate and decide the next summary interval.
 
         Escalation is immediate (snap to the shorter target); decay is gradual
@@ -306,9 +302,7 @@ class AdaptiveCadenceController:
             previous_level=previous_level,
         )
 
-    def consider_escalation(
-        self, rate: float, *, radar_alert: bool = False
-    ) -> CadenceDecision:
+    def consider_escalation(self, rate: float, *, radar_alert: bool = False) -> CadenceDecision:
         """Escalate-only check for the cheap probe between summary runs.
 
         Tightens the interval when the computed level's target is SHORTER than

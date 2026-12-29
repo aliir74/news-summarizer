@@ -150,18 +150,23 @@ class VerboseDeduplicator(Deduplicator):
                 is_dup = similarity >= self._dedup_config.similarity_threshold
 
                 # Store comparison for reporting
-                self.comparisons.append({
-                    "new": fingerprint,
-                    "stored": stored,
-                    "similarity": similarity,
-                    "threshold": self._dedup_config.similarity_threshold,
-                    "is_duplicate": is_dup,
-                })
+                self.comparisons.append(
+                    {
+                        "new": fingerprint,
+                        "stored": stored,
+                        "similarity": similarity,
+                        "threshold": self._dedup_config.similarity_threshold,
+                        "is_duplicate": is_dup,
+                    }
+                )
 
                 if self.verbose:
                     print_comparison(
-                        stored, fingerprint, similarity,
-                        self._dedup_config.similarity_threshold, is_dup
+                        stored,
+                        fingerprint,
+                        similarity,
+                        self._dedup_config.similarity_threshold,
+                        is_dup,
                     )
 
                 if is_dup:
@@ -247,18 +252,21 @@ async def main() -> None:
         epilog=__doc__,
     )
     parser.add_argument(
-        "--threshold", "-t",
+        "--threshold",
+        "-t",
         type=float,
         help="Override similarity threshold (0.0-1.0, default: from config)",
     )
     parser.add_argument(
-        "--limit", "-l",
+        "--limit",
+        "-l",
         type=int,
         default=30,
         help="Maximum number of articles to fetch (default: 30)",
     )
     parser.add_argument(
-        "--hours", "-H",
+        "--hours",
+        "-H",
         type=int,
         default=24,
         help="Hours to look back for articles (default: 24)",
@@ -275,7 +283,8 @@ async def main() -> None:
         help="Clear the test database before running",
     )
     parser.add_argument(
-        "--verbose", "-v",
+        "--verbose",
+        "-v",
         action="store_true",
         help="Show verbose output including all similarity comparisons",
     )
@@ -390,7 +399,8 @@ async def main() -> None:
                         "article2": comp["stored"].title[:100],
                         "similarity": comp["similarity"],
                     }
-                    for comp in dedup.comparisons if comp["is_duplicate"]
+                    for comp in dedup.comparisons
+                    if comp["is_duplicate"]
                 ],
             }
             print(json.dumps(output, indent=2))

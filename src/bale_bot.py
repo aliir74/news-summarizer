@@ -112,10 +112,12 @@ class BaleBot:
 
     def _enqueue(self, text: str) -> None:
         """Add a message to the retry queue."""
-        self._queue.append({
-            "text": text,
-            "queued_at": datetime.now().isoformat(),
-        })
+        self._queue.append(
+            {
+                "text": text,
+                "queued_at": datetime.now().isoformat(),
+            }
+        )
         self._save_queue()
         logger.info(f"Queued message for retry (queue size: {len(self._queue)})")
 
@@ -124,8 +126,7 @@ class BaleBot:
         cutoff = datetime.now() - timedelta(hours=BALE_QUEUE_MAX_AGE_HOURS)
         original_len = len(self._queue)
         self._queue = [
-            item for item in self._queue
-            if datetime.fromisoformat(item["queued_at"]) > cutoff
+            item for item in self._queue if datetime.fromisoformat(item["queued_at"]) > cutoff
         ]
         removed = original_len - len(self._queue)
         if removed > 0:
@@ -149,9 +150,7 @@ class BaleBot:
     def _save_queue(self) -> None:
         """Save the retry queue to disk."""
         try:
-            BALE_QUEUE_FILE.write_text(
-                json.dumps({"items": self._queue}, ensure_ascii=False)
-            )
+            BALE_QUEUE_FILE.write_text(json.dumps({"items": self._queue}, ensure_ascii=False))
         except OSError as e:
             logger.warning(f"Could not save Bale retry queue: {e}")
 
@@ -189,7 +188,7 @@ class BaleBot:
             for msg in messages:
                 await self._send_message(msg)
 
-            self._queue = self._queue[len(items_to_flush):]
+            self._queue = self._queue[len(items_to_flush) :]
             self._save_queue()
             logger.info(f"Flushed {len(items_to_flush)} queued messages to Bale")
             return True

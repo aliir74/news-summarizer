@@ -18,9 +18,7 @@ from src.config import (
 class TestConfig:
     """Tests for the Config class."""
 
-    def test_config_from_env_success(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_config_from_env_success(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test loading config from environment variables."""
         # Set required env vars
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
@@ -106,9 +104,7 @@ class TestConfig:
         assert config.english_llm_model == "google/gemma-4-26b-a4b-it"
         assert config.channels == []
 
-    def test_config_custom_interval(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_config_custom_interval(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test custom interval from env var."""
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
         monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
@@ -123,6 +119,7 @@ class TestConfig:
 
         assert config.summary_interval_minutes == 15
         assert config.llm_model == "anthropic/claude-3-haiku"
+
 
 class TestLoadSourcesYaml:
     """Tests for sources YAML loading."""
@@ -141,9 +138,7 @@ class TestLoadSourcesYaml:
     def test_load_valid_yaml_new_format(self, tmp_path: Path) -> None:
         """Test loading valid YAML file with new telegram_channels format."""
         channels_file = tmp_path / "channels.yaml"
-        channels_file.write_text(
-            "telegram_channels:\n  - channel1\n  - channel2\n"
-        )
+        channels_file.write_text("telegram_channels:\n  - channel1\n  - channel2\n")
 
         channels, rss_feeds, iran_filter, _, _, _ = _load_sources_yaml(channels_file)
 
@@ -235,11 +230,7 @@ class TestLoadSourcesYaml:
         """Test loading Iran filter configuration."""
         channels_file = tmp_path / "channels.yaml"
         channels_file.write_text(
-            "iran_filter:\n"
-            "  enabled: true\n"
-            "  keywords:\n"
-            "    - iran\n"
-            "    - tehran\n"
+            "iran_filter:\n  enabled: true\n  keywords:\n    - iran\n    - tehran\n"
         )
 
         channels, rss_feeds, iran_filter, _, _, _ = _load_sources_yaml(channels_file)
@@ -250,10 +241,7 @@ class TestLoadSourcesYaml:
     def test_load_iran_filter_disabled(self, tmp_path: Path) -> None:
         """Test loading disabled Iran filter."""
         channels_file = tmp_path / "channels.yaml"
-        channels_file.write_text(
-            "iran_filter:\n"
-            "  enabled: false\n"
-        )
+        channels_file.write_text("iran_filter:\n  enabled: false\n")
 
         channels, rss_feeds, iran_filter, _, _, _ = _load_sources_yaml(channels_file)
 
@@ -312,11 +300,7 @@ class TestLoadSourcesYaml:
     def test_load_adaptive_cadence_partial_fallback(self, tmp_path: Path) -> None:
         """Test a partial adaptive_cadence block falls back per-field."""
         channels_file = tmp_path / "channels.yaml"
-        channels_file.write_text(
-            "adaptive_cadence:\n"
-            "  enabled: true\n"
-            "  surge_ratio: 6.0\n"
-        )
+        channels_file.write_text("adaptive_cadence:\n  enabled: true\n  surge_ratio: 6.0\n")
 
         *_, adaptive_cadence = _load_sources_yaml(channels_file)
 
@@ -409,9 +393,7 @@ class TestLoadSourcesYaml:
     def test_invalid_cadence_yaml_propagates_config_error(self, tmp_path: Path) -> None:
         """Test an invalid adaptive_cadence block raises ConfigError on load."""
         channels_file = tmp_path / "channels.yaml"
-        channels_file.write_text(
-            "adaptive_cadence:\n  enabled: true\n  decay_factor: 1.0\n"
-        )
+        channels_file.write_text("adaptive_cadence:\n  enabled: true\n  decay_factor: 1.0\n")
 
         with pytest.raises(ConfigError, match="decay_factor"):
             _load_sources_yaml(channels_file)
@@ -429,9 +411,7 @@ class TestLoadSourcesYaml:
         monkeypatch.setenv("SUMMARY_INTERVAL_MINUTES", "10")
 
         channels_file = tmp_path / "channels.yaml"
-        channels_file.write_text(
-            "adaptive_cadence:\n  enabled: true\n  min_interval_minutes: 20\n"
-        )
+        channels_file.write_text("adaptive_cadence:\n  enabled: true\n  min_interval_minutes: 20\n")
 
         with pytest.raises(ConfigError, match="cannot exceed"):
             Config.from_env(channels_file=channels_file)
@@ -458,6 +438,7 @@ class TestLoadSourcesYaml:
         assert iran_filter.enabled is True
         assert iran_filter.keywords == ["iran"]
 
+
 class TestTestModeConfig:
     """Tests for test mode configuration."""
 
@@ -477,9 +458,7 @@ class TestTestModeConfig:
 
         assert config.test_mode is False
 
-    def test_test_mode_enabled(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_test_mode_enabled(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test enabling test mode via env var."""
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
         monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
@@ -509,9 +488,7 @@ class TestTestModeConfig:
 
         assert config.test_mode is True
 
-    def test_test_mode_interval(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_test_mode_interval(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test custom test mode interval."""
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
         monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
@@ -594,9 +571,7 @@ class TestTestModeConfig:
 
         assert config.effective_state_file == Path(".custom_test_state")
 
-    def test_test_output_dir(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_test_output_dir(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test custom test output directory."""
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
         monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
@@ -631,6 +606,7 @@ class TestTestModeConfig:
         assert config.test_summary_interval_minutes == 5
         assert config.test_output_dir == Path("output")
         assert config.test_state_file == Path(".last_check.test")
+
 
 class TestBaleConfig:
     """Tests for Bale configuration."""
@@ -689,9 +665,7 @@ class TestBaleConfig:
         )
         assert config.bale_enabled is False
 
-    def test_bale_from_env(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_bale_from_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """Test loading Bale config from environment variables."""
         monkeypatch.setenv("TELEGRAM_API_ID", "12345")
         monkeypatch.setenv("TELEGRAM_API_HASH", "hash")

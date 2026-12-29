@@ -89,7 +89,11 @@ class TestSplitMessageHtml:
         """Test that unbalanced HTML tags are stripped as fallback."""
         # Craft a message where an <a> tag gets split mid-tag
         # by making a single "paragraph" that's too long
-        long_text = "x" * 4000 + ' <a href="https://example.com">link text that pushes over</a> ' + "y" * 200
+        long_text = (
+            "x" * 4000
+            + ' <a href="https://example.com">link text that pushes over</a> '
+            + "y" * 200
+        )
         messages = split_message(long_text)
         for msg in messages:
             assert msg.count("<a ") == msg.count("</a>")
@@ -147,7 +151,10 @@ class TestFormatHtmlLinks:
         """Test that labels containing nested parentheses are linked correctly."""
         text = "🔹 بازارها افت کردند (Reuters Middle East (via Google News) | https://news.google.com/rss/articles/abc123?oc=5)"
         result = format_html_links(text)
-        assert '<a href="https://news.google.com/rss/articles/abc123?oc=5">Reuters Middle East (via Google News)</a>' in result
+        assert (
+            '<a href="https://news.google.com/rss/articles/abc123?oc=5">Reuters Middle East (via Google News)</a>'
+            in result
+        )
 
 
 class TestNormalizeBullets:

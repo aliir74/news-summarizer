@@ -88,9 +88,7 @@ class NewsSummarizer:
             self.radar_monitor = CloudflareRadarMonitor(config)
             logger.info("Cloudflare Radar monitoring enabled")
         elif config.radar_monitor.enabled and not config.cloudflare_api_token:
-            logger.warning(
-                "Radar monitor enabled but CLOUDFLARE_API_TOKEN not set - skipping"
-            )
+            logger.warning("Radar monitor enabled but CLOUDFLARE_API_TOKEN not set - skipping")
 
         # State file path based on test mode
         self._state_file = config.effective_state_file

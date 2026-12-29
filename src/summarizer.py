@@ -35,6 +35,7 @@ def _strip_incomplete_bullet(text: str) -> str:
             break  # last bullet is complete, nothing to strip
     return text
 
+
 SUMMARIZATION_PROMPT = """You are a Persian news summarizer. Your task is to create a faithful summary in Persian from the news items below.
 
 CRITICAL REQUIREMENTS:
@@ -182,9 +183,7 @@ class Summarizer:
         """
         # Build global numbering across all messages
         numbered = list(enumerate(messages, start=1))
-        source_refs: SourceRefMap = {
-            i: (msg.channel_title, msg.url) for i, msg in numbered
-        }
+        source_refs: SourceRefMap = {i: (msg.channel_title, msg.url) for i, msg in numbered}
 
         # Separate messages by language, preserving global numbering
         english_numbered = [(i, m) for i, m in numbered if not self._is_persian(m.text)]
@@ -203,9 +202,7 @@ class Summarizer:
             if english_summary:
                 persian_translation = self._translate_to_persian(english_summary)
                 if persian_translation:
-                    summaries.append(
-                        postprocess_llm_output(persian_translation, source_refs)
-                    )
+                    summaries.append(postprocess_llm_output(persian_translation, source_refs))
 
         # Process Persian messages
         if persian_numbered:
@@ -217,9 +214,7 @@ class Summarizer:
                 user_prompt=prompt,
             )
             if persian_summary:
-                summaries.append(
-                    postprocess_llm_output(persian_summary, source_refs)
-                )
+                summaries.append(postprocess_llm_output(persian_summary, source_refs))
 
         if not summaries:
             logger.error("No summaries generated from either language")
@@ -293,8 +288,7 @@ class Summarizer:
             )
             if choice.finish_reason != "stop":
                 logger.warning(
-                    f"LLM finish_reason={choice.finish_reason} ({model}) — "
-                    f"output may be truncated"
+                    f"LLM finish_reason={choice.finish_reason} ({model}) — output may be truncated"
                 )
             content = choice.message.content
             if not content:
@@ -366,7 +360,5 @@ class Summarizer:
         for num, msg in numbered_msgs:
             source_refs[num] = (msg.channel_title, msg.url)
             timestamp_str = msg.timestamp.strftime("%Y-%m-%d %H:%M")
-            formatted.append(
-                f"[{num}] [{msg.channel_title} - {timestamp_str}]\n{msg.text}\n"
-            )
+            formatted.append(f"[{num}] [{msg.channel_title} - {timestamp_str}]\n{msg.text}\n")
         return "\n---\n".join(formatted), source_refs
