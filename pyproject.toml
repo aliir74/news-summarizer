@@ -69,5 +69,9 @@ branch = true
 source = ["src", "scripts"]
 
 [tool.coverage.report]
+# Count code even if it includes a coverage suppression comment.
+exclude_lines = ['^if TYPE_CHECKING:$', '^\s*\.\.\.\s*$']
+partial_branches = []
 fail_under = 100
 show_missing = true
+include_namespace_packages = true
