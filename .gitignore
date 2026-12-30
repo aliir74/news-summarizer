@@ -84,3 +84,5 @@ logs/
 # Deduplication database
 .dedup.db
 .dedup_test.db
+
+/coverage.xml
