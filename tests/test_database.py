@@ -386,4 +386,3 @@ class TestDeleteUrls:
         db = FingerprintDatabase(tmp_path / "test.db")
         with pytest.raises(RuntimeError):
             db.delete_urls(["https://a"])
-

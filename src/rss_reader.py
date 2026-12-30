@@ -93,9 +93,7 @@ class RSSReader:
 
                 # Skip entries older than since
                 since_aware = since if since.tzinfo else since.replace(tzinfo=UTC)
-                entry_aware = entry_time if entry_time.tzinfo else entry_time.replace(
-                    tzinfo=UTC
-                )
+                entry_aware = entry_time if entry_time.tzinfo else entry_time.replace(tzinfo=UTC)
 
                 if entry_aware < since_aware:
                     continue

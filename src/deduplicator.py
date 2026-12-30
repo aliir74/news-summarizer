@@ -216,9 +216,7 @@ class Deduplicator:
                     )
                     return True
 
-        logger.debug(
-            f"UNIQUE: '{fingerprint.title[:50]}...' has no duplicates above threshold"
-        )
+        logger.debug(f"UNIQUE: '{fingerprint.title[:50]}...' has no duplicates above threshold")
         return False
 
     def store(self, fingerprint: ArticleFingerprint) -> bool:
@@ -269,9 +267,7 @@ class Deduplicator:
             if fingerprint is None:
                 # If extraction fails, keep the message (fail open)
                 extraction_failures += 1
-                logger.warning(
-                    f"Feature extraction failed for message {i}, keeping it (fail open)"
-                )
+                logger.warning(f"Feature extraction failed for message {i}, keeping it (fail open)")
                 unique_messages.append(msg)
                 continue
 

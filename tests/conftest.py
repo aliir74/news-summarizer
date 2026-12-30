@@ -1,7 +1,9 @@
 """Shared test fixtures."""
 
+import socket
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -15,6 +17,18 @@ from src.config import (
     RSSFeed,
 )
 from src.models import Anomaly, AnomalyStatus, Message, SourceType, Summary
+
+
+@pytest.fixture(autouse=True)
+def isolated_offline_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep state files out of the checkout and fail on any network connection."""
+    monkeypatch.chdir(tmp_path)
+
+    def refuse(_socket: socket.socket, address: object) -> None:
+        raise AssertionError(f"Test tried to connect to {address}")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
 
 
 @pytest.fixture

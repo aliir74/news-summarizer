@@ -1,15 +1,23 @@
 """Telegram channel reader using Pyrogram."""
 
 import logging
+from collections.abc import AsyncIterable
 from datetime import datetime
+from typing import TypeGuard
 
 from pyrogram import Client
 from pyrogram.errors import ChannelPrivate, UsernameNotOccupied
+from pyrogram.types import Message as PyrogramMessage
 
 from src.config import Config
 from src.models import Message
 
 logger = logging.getLogger(__name__)
+
+
+def _is_message_history(value: object) -> TypeGuard[AsyncIterable[PyrogramMessage]]:
+    """Check for the async iterator that Pyrogram annotates as optional."""
+    return isinstance(value, AsyncIterable)
 
 
 class TelegramReader:
@@ -55,11 +63,11 @@ class TelegramReader:
             chat = await self.client.get_chat(channel)
             chat_title = getattr(chat, "title", channel)
 
-            # Pyrogram's stub types get_chat_history as a coroutine, but at
-            # runtime it is an async generator; the stub is incomplete.
-            async for msg in self.client.get_chat_history(  # pyright: ignore[reportGeneralTypeIssues]
-                channel, limit=limit
-            ):
+            history = self.client.get_chat_history(channel, limit=limit)
+            if not _is_message_history(history):
+                raise TypeError("Pyrogram returned no chat history iterator")
+
+            async for msg in history:
                 # Stop if we've reached messages older than since
                 if msg.date and msg.date < since:
                     break

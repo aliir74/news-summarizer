@@ -23,6 +23,7 @@ dev = [
     "pytest-asyncio>=0.23",
     "pyright>=1.1",
     "ruff>=0.1",
+    "ty>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
@@ -38,8 +39,7 @@ exclude = ["tests", ".venv"]
 # Pyrogram doesn't have complete type stubs
 reportMissingImports = false
 reportPrivateImportUsage = false
-# Enforced as errors so type regressions fail CI; the one known
-# Pyrogram-stub false positive is suppressed at its call site.
+# Enforced as errors so type regressions fail CI.
 reportGeneralTypeIssues = "error"
 
 [tool.ruff]
@@ -63,3 +63,15 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["src", "scripts"]
+
+[tool.coverage.report]
+# Count code even if it includes a coverage suppression comment.
+exclude_lines = ['^if TYPE_CHECKING:$', '^\s*\.\.\.\s*$']
+partial_branches = []
+fail_under = 100
+show_missing = true
+include_namespace_packages = true

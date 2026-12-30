@@ -176,9 +176,7 @@ class TestDeduplicator:
         self, mock_openai: MagicMock, mock_config: Config, sample_message: Message
     ) -> None:
         """Test feature extraction with API error."""
-        mock_openai.return_value.chat.completions.create.side_effect = Exception(
-            "API Error"
-        )
+        mock_openai.return_value.chat.completions.create.side_effect = Exception("API Error")
 
         dedup = Deduplicator(mock_config)
         dedup.start()
@@ -300,9 +298,7 @@ class TestDeduplicator:
         assert dedup.is_duplicate(similar) is True
         dedup.stop()
 
-    def test_is_duplicate_different_entities_different_topic(
-        self, mock_config: Config
-    ) -> None:
+    def test_is_duplicate_different_entities_different_topic(self, mock_config: Config) -> None:
         """Test that low entity overlap with different topic is NOT duplicate."""
         dedup = Deduplicator(mock_config)
         dedup.start()

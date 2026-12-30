@@ -206,9 +206,7 @@ class TestSummaryFormatMessage:
             channel_usernames=["ch_a", "ch_b"],
             sources=[
                 SourceInfo(name="ch_a", source_type=SourceType.TELEGRAM),
-                SourceInfo(
-                    name="BBC Persian", source_type=SourceType.RSS, domain="bbc.co.uk"
-                ),
+                SourceInfo(name="BBC Persian", source_type=SourceType.RSS, domain="bbc.co.uk"),
             ],
             created_at=datetime(2024, 1, 15, 14, 30, tzinfo=TEHRAN_TZ),
         )
@@ -230,9 +228,7 @@ class TestSourceInfo:
 
     def test_source_info_rss(self) -> None:
         """Test SourceInfo for RSS sources."""
-        source = SourceInfo(
-            name="BBC Persian", source_type=SourceType.RSS, domain="bbc.co.uk"
-        )
+        source = SourceInfo(name="BBC Persian", source_type=SourceType.RSS, domain="bbc.co.uk")
         assert source.name == "BBC Persian"
         assert source.source_type == SourceType.RSS
         assert source.domain == "bbc.co.uk"
@@ -326,9 +322,7 @@ class TestBuildCadenceNotice:
 
     def test_news_volume_escalation(self) -> None:
         """Test the news-volume variant cites the rise and both intervals."""
-        notice = build_cadence_notice(
-            self._decision(68, 30, CadenceChangeReason.NEWS_VOLUME)
-        )
+        notice = build_cadence_notice(self._decision(68, 30, CadenceChangeReason.NEWS_VOLUME))
 
         assert "افزایش حجم اخبار" in notice
         assert "۶۸" in notice
@@ -337,9 +331,7 @@ class TestBuildCadenceNotice:
 
     def test_radar_outage_escalation(self) -> None:
         """Test the radar variant cites internet disruption in Iran."""
-        notice = build_cadence_notice(
-            self._decision(60, 30, CadenceChangeReason.RADAR_OUTAGE)
-        )
+        notice = build_cadence_notice(self._decision(60, 30, CadenceChangeReason.RADAR_OUTAGE))
 
         assert "اختلال اینترنت" in notice
         assert "ایران" in notice

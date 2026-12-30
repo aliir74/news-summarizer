@@ -104,9 +104,7 @@ class TestIranRelevanceFilter:
         assert len(filtered) == 2
         assert all("iran" in msg.text.lower() for msg in filtered)
 
-    def test_filter_messages_disabled(
-        self, sample_rss_messages: list[Message]
-    ) -> None:
+    def test_filter_messages_disabled(self, sample_rss_messages: list[Message]) -> None:
         """Test that disabled filter returns all messages."""
         config = IranFilter(enabled=False, keywords=["iran"])
         filter_obj = IranRelevanceFilter(config)
@@ -154,7 +152,9 @@ class TestIranRelevanceFilter:
         )
         assert filter_obj.filter_message(primary) is True
 
-    def test_filter_message_rss_multiple_body_mentions(self, sample_iran_filter: IranFilter) -> None:
+    def test_filter_message_rss_multiple_body_mentions(
+        self, sample_iran_filter: IranFilter
+    ) -> None:
         """Test that RSS articles with 2+ keyword matches in body are included."""
         filter_obj = IranRelevanceFilter(sample_iran_filter)
 

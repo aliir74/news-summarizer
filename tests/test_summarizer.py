@@ -79,9 +79,7 @@ class TestSummarizer:
 
         assert summary is None
 
-    def test_format_messages(
-        self, summarizer: Summarizer, sample_messages: list[Message]
-    ) -> None:
+    def test_format_messages(self, summarizer: Summarizer, sample_messages: list[Message]) -> None:
         """Test message formatting for LLM prompt."""
         formatted, source_refs = summarizer._format_messages(sample_messages)
 
@@ -166,9 +164,7 @@ class TestSummarizer:
         assert len(summary.channels) == 1
         assert summary.channels[0] == "Same Channel"
 
-    def test_sources_field_populated_with_mixed_types(
-        self, summarizer: Summarizer
-    ) -> None:
+    def test_sources_field_populated_with_mixed_types(self, summarizer: Summarizer) -> None:
         """Test that sources field is populated with correct source types."""
         messages = [
             Message(
@@ -203,9 +199,7 @@ class TestSummarizer:
         assert len(summary.sources) == 2
 
         # Check Telegram source
-        telegram_source = next(
-            s for s in summary.sources if s.source_type == SourceType.TELEGRAM
-        )
+        telegram_source = next(s for s in summary.sources if s.source_type == SourceType.TELEGRAM)
         assert telegram_source.name == "telegram_channel"
         assert telegram_source.domain == ""
 
@@ -288,17 +282,13 @@ class TestLanguageDetection:
         english_text = "This is an English text that should not be Persian."
         assert summarizer._is_persian(english_text) is False
 
-    def test_is_persian_with_mixed_text_mostly_persian(
-        self, summarizer: Summarizer
-    ) -> None:
+    def test_is_persian_with_mixed_text_mostly_persian(self, summarizer: Summarizer) -> None:
         """Test mixed text that is mostly Persian."""
         # More than 20% Persian characters
         mixed_text = "این متن شامل English words می‌باشد"
         assert summarizer._is_persian(mixed_text) is True
 
-    def test_is_persian_with_mixed_text_mostly_english(
-        self, summarizer: Summarizer
-    ) -> None:
+    def test_is_persian_with_mixed_text_mostly_english(self, summarizer: Summarizer) -> None:
         """Test mixed text that is mostly English."""
         # Less than 20% Persian characters
         mixed_text = "This is mostly English with just one word فارسی"
@@ -323,9 +313,7 @@ class TestTwoStageSummarization:
         """Test that two-stage summarization is disabled by default."""
         assert sample_config.two_stage_summarization is False
 
-    def test_two_stage_enabled_uses_two_stage_method(
-        self, sample_config: Config
-    ) -> None:
+    def test_two_stage_enabled_uses_two_stage_method(self, sample_config: Config) -> None:
         """Test that enabled two-stage uses the two-stage method."""
         sample_config.two_stage_summarization = True
         summarizer = Summarizer(sample_config)
@@ -371,9 +359,7 @@ class TestTwoStageSummarization:
             assert mock_create.call_count == 1
             assert summary is not None
 
-    def test_two_stage_separates_english_and_persian(
-        self, sample_config: Config
-    ) -> None:
+    def test_two_stage_separates_english_and_persian(self, sample_config: Config) -> None:
         """Test that two-stage correctly separates English and Persian messages."""
         sample_config.two_stage_summarization = True
         summarizer = Summarizer(sample_config)
@@ -412,9 +398,7 @@ class TestTwoStageSummarization:
 class TestTimestampFormat:
     """Tests for timestamp formatting in summaries."""
 
-    def test_format_messages_includes_full_date(
-        self, summarizer: Summarizer
-    ) -> None:
+    def test_format_messages_includes_full_date(self, summarizer: Summarizer) -> None:
         """Test that formatted messages include full date, not just time."""
         messages = [
             Message(
@@ -521,9 +505,7 @@ class TestBulletPointPrompt:
         _, source_refs = summarizer._format_messages(messages)
         assert source_refs[1] == ("Test Channel", "https://t.me/test_channel/1")
 
-    def test_format_messages_stores_rss_url_in_refs(
-        self, summarizer: Summarizer
-    ) -> None:
+    def test_format_messages_stores_rss_url_in_refs(self, summarizer: Summarizer) -> None:
         """Test that _format_messages stores RSS article URLs in source_refs."""
         messages = [
             Message(
@@ -578,9 +560,7 @@ class TestSummarizerCoverage:
 
         assert result == text
 
-    def test_two_stage_returns_none_when_all_llm_calls_fail(
-        self, sample_config: Config
-    ) -> None:
+    def test_two_stage_returns_none_when_all_llm_calls_fail(self, sample_config: Config) -> None:
         """When no summary is produced in either language, None is returned."""
         sample_config.two_stage_summarization = True
         summarizer = Summarizer(sample_config)

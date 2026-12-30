@@ -58,9 +58,7 @@ class TestTelegramBot:
 
         assert "not started" in str(exc_info.value)
 
-    async def test_post_summary_success(
-        self, bot: TelegramBot, sample_summary: Summary
-    ) -> None:
+    async def test_post_summary_success(self, bot: TelegramBot, sample_summary: Summary) -> None:
         """Test successful summary posting."""
         with patch("src.telegram_bot.Client") as mock_client_class:
             mock_client = MagicMock()
@@ -74,9 +72,7 @@ class TestTelegramBot:
         assert result is True
         mock_client.send_message.assert_called_once()
 
-    async def test_post_summary_failure(
-        self, bot: TelegramBot, sample_summary: Summary
-    ) -> None:
+    async def test_post_summary_failure(self, bot: TelegramBot, sample_summary: Summary) -> None:
         """Test handling of posting failure."""
         with patch("src.telegram_bot.Client") as mock_client_class:
             mock_client = MagicMock()
@@ -158,9 +154,7 @@ class TestPostAlert:
 class TestLongSummary:
     """Tests for posting long summaries."""
 
-    async def test_post_long_summary_splits_correctly(
-        self, bot: TelegramBot
-    ) -> None:
+    async def test_post_long_summary_splits_correctly(self, bot: TelegramBot) -> None:
         """Test that long summaries are split and sent as multiple messages."""
         long_content = "x" * 5000
         long_summary = Summary(

@@ -205,8 +205,7 @@ class CloudflareRadarMonitor:
         change_percent = ((current.value - previous.value) / previous.value) * 100
 
         logger.info(
-            f"Traffic change: {previous.value:.4f} -> {current.value:.4f} "
-            f"({change_percent:+.1f}%)"
+            f"Traffic change: {previous.value:.4f} -> {current.value:.4f} ({change_percent:+.1f}%)"
         )
 
         # Check if change exceeds threshold
@@ -286,9 +285,7 @@ class CloudflareRadarMonitor:
                 # Update last alert tracking
                 self._last_alert_timestamp = datetime.now()
                 self._last_alert_direction = "drop" if traffic_change.is_drop else "spike"
-                logger.info(
-                    f"Traffic change alert: {traffic_change.change_percent:+.1f}%"
-                )
+                logger.info(f"Traffic change alert: {traffic_change.change_percent:+.1f}%")
 
         # Save state after checking
         self._save_state()
@@ -307,9 +304,7 @@ class CloudflareRadarMonitor:
                         data["last_alert_timestamp"]
                     )
                 self._last_alert_direction = data.get("last_alert_direction")
-                logger.info(
-                    f"Loaded radar state: {len(self._seen_anomaly_ids)} seen anomalies"
-                )
+                logger.info(f"Loaded radar state: {len(self._seen_anomaly_ids)} seen anomalies")
             except (json.JSONDecodeError, KeyError, ValueError) as e:
                 logger.warning(f"Could not load radar state: {e}")
 
@@ -322,9 +317,7 @@ class CloudflareRadarMonitor:
                 "seen_anomaly_ids": recent_ids,
                 "last_traffic_value": self._last_traffic_value,
                 "last_alert_timestamp": (
-                    self._last_alert_timestamp.isoformat()
-                    if self._last_alert_timestamp
-                    else None
+                    self._last_alert_timestamp.isoformat() if self._last_alert_timestamp else None
                 ),
                 "last_alert_direction": self._last_alert_direction,
             }

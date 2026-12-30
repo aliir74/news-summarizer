@@ -31,9 +31,7 @@ class TestRSSReader:
         # Client should be closed but still exists
         assert reader._client is not None
 
-    def test_client_property_raises_when_not_started(
-        self, sample_config: Config
-    ) -> None:
+    def test_client_property_raises_when_not_started(self, sample_config: Config) -> None:
         """Test that accessing client raises when not started."""
         reader = RSSReader(sample_config)
 
@@ -110,9 +108,7 @@ class TestRSSReader:
         reader = RSSReader(sample_config)
 
         with patch.object(reader, "_client") as mock_client:
-            mock_client.get = AsyncMock(
-                side_effect=httpx.HTTPError("Connection failed")
-            )
+            mock_client.get = AsyncMock(side_effect=httpx.HTTPError("Connection failed"))
             reader._client = mock_client
 
             since = datetime(2024, 1, 1)
@@ -120,9 +116,7 @@ class TestRSSReader:
 
             assert messages == []
 
-    async def test_get_all_feed_updates(
-        self, sample_config: Config, sample_rss_xml: str
-    ) -> None:
+    async def test_get_all_feed_updates(self, sample_config: Config, sample_rss_xml: str) -> None:
         """Test fetching from all configured feeds."""
         reader = RSSReader(sample_config)
 

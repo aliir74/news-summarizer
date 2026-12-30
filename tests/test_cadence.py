@@ -414,9 +414,7 @@ class TestCadenceDecisionReasons:
         assert decision.reason == CadenceChangeReason.RADAR_OUTAGE
         assert decision.level == IntensityLevel.ELEVATED
 
-    def test_volume_escalation_with_radar_still_news_volume(
-        self, cadence_config: Config
-    ) -> None:
+    def test_volume_escalation_with_radar_still_news_volume(self, cadence_config: Config) -> None:
         """Test a rate already at SURGE cites NEWS_VOLUME even if radar also fired."""
         controller = AdaptiveCadenceController(cadence_config)
         self._seed_baseline(controller)
