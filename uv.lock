@@ -351,10 +351,6 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
-]
-
-[package.dev-dependencies]
-dev = [
     { name = "ty" },
 ]
 
@@ -374,11 +370,9 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1" },
     { name = "tgcrypto", specifier = ">=1.2" },
+    { name = "ty", marker = "extra == 'dev'", specifier = ">=1.5.0" },
 ]
 provides-extras = ["dev"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "ty", specifier = ">=1.5.0" }]
 
 [[package]]
 name = "nodeenv"
